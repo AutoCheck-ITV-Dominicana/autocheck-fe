@@ -4,15 +4,14 @@ import { getPostgresPool } from "@/shared/db/postgres";
 
 export async function GET() {
   await connection();
-  const pool = getPostgresPool();
-  if (!pool) {
-    return NextResponse.json(
-      { source: "catalog", items: FALLBACK_PUBLIC_CENTERS },
-      { headers: { "Cache-Control": "no-store" } },
-    );
-  }
-
   try {
+    const pool = getPostgresPool();
+    if (!pool) {
+      return NextResponse.json(
+        { source: "catalog", items: FALLBACK_PUBLIC_CENTERS },
+        { headers: { "Cache-Control": "no-store" } },
+      );
+    }
     const result = await pool.query<RawCenterRow>(
       `SELECT
         c."Id"::text AS id,
@@ -23,16 +22,11 @@ export async function GET() {
       LEFT JOIN autocheck."Ramp" r ON r."CenterId" = c."Id"
       WHERE c."Active" = true
       GROUP BY c."Id", c."Name", c."Address"
-      ORDER BY c."Id"
-      LIMIT 50`,
+      ORDER BY c."Id"`,
     );
 
-    const items = result.rows.length
-      ? result.rows.map(enrichPublicCenter)
-      : FALLBACK_PUBLIC_CENTERS;
-
     return NextResponse.json(
-      { source: "database", items },
+      { source: "database", items: result.rows.map(enrichPublicCenter) },
       { headers: { "Cache-Control": "no-store" } },
     );
   } catch {

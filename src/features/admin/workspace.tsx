@@ -104,7 +104,6 @@ export async function Assignments({ search }: { search: Search }) {
               <h2 className="flex items-center gap-2 text-lg font-bold text-primary">
                 <CalendarCheck className="size-4 text-brand-primary" aria-hidden /> {dominicanDateTime(cita.inicioUtc)}
               </h2>
-              <Badge status={cita.inspectorId ? "Activo" : "RETENIDO"} />
             </div>
             <p className="font-mono text-xs text-muted">Referencia {cita.id}</p>
             <p className="flex items-center gap-1.5 text-sm font-medium text-primary">

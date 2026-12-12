@@ -55,12 +55,10 @@ export function VehiclePhotoPicker({
   vehicleId,
   plate,
   initialPhoto,
-  onPhotoChange,
 }: {
   vehicleId: string;
   plate: string;
   initialPhoto?: string | null;
-  onPhotoChange?: (nextPhoto: string | null) => void;
 }) {
   const router = useRouter();
   const inputRef = useRef<HTMLInputElement>(null);
@@ -97,8 +95,8 @@ export function VehiclePhotoPicker({
         setError(problem.detalle ?? "No se pudo guardar la foto del vehículo.");
         return;
       }
-      setPhoto(dataUrl);
-      onPhotoChange?.(dataUrl);
+      const saved = (await response.json()) as { dataUrl: string };
+      setPhoto(saved.dataUrl);
       router.refresh();
     } catch {
       setError("Ocurrió un error al subir la foto. Intenta de nuevo.");
@@ -120,7 +118,6 @@ export function VehiclePhotoPicker({
         return;
       }
       setPhoto(null);
-      onPhotoChange?.(null);
       router.refresh();
     } catch {
       setError("No se pudo eliminar la foto del vehículo.");
@@ -152,6 +149,7 @@ export function VehiclePhotoPicker({
         type="file"
         accept="image/jpeg,image/png,image/webp"
         aria-label={`Subir foto del vehículo ${plate}`}
+        tabIndex={-1}
         disabled={busy}
         onChange={handleFileChange}
         className="sr-only"
@@ -160,9 +158,10 @@ export function VehiclePhotoPicker({
       <div className="flex flex-wrap items-center gap-1.5">
         <Button
           variant="secondary"
+          size="touch"
           disabled={busy}
           onClick={() => inputRef.current?.click()}
-          className="min-h-8 px-2.5 py-1 text-xs"
+          className="px-2.5 text-xs"
         >
           {photo ? <Camera className="size-3.5" aria-hidden /> : <Upload className="size-3.5" aria-hidden />}
           {busy ? "Guardando…" : photo ? "Cambiar foto" : "Añadir foto"}
@@ -171,10 +170,11 @@ export function VehiclePhotoPicker({
         {photo && (
           <Button
             variant="secondary"
+            size="touch"
             disabled={busy}
             aria-label={`Quitar foto de ${plate}`}
             onClick={handleRemove}
-            className="min-h-8 px-2 py-1 text-xs text-status-rejected hover:bg-status-rejected-bg"
+            className="px-2 text-xs text-status-rejected hover:bg-status-rejected-bg"
           >
             <Trash2 className="size-3.5" aria-hidden />
           </Button>

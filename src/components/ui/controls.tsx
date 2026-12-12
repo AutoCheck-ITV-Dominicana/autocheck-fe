@@ -2,7 +2,7 @@ import Link from "next/link";
 import type { ComponentProps, ReactNode } from "react";
 import { cn } from "./classes";
 
-const control = "w-full min-w-0 min-h-12 rounded-control border border-border-soft bg-surface-elevated px-3.5 py-2.5 text-sm text-primary shadow-xs transition-colors placeholder:text-subtle focus:border-brand-primary disabled:cursor-not-allowed disabled:bg-surface-soft aria-invalid:border-status-rejected";
+const control = "w-full min-w-0 min-h-12 rounded-control border border-subtle bg-surface-elevated px-3.5 py-2.5 text-sm text-primary shadow-xs transition-colors placeholder:text-subtle focus:border-brand-primary disabled:cursor-not-allowed disabled:bg-surface-soft aria-invalid:border-status-rejected";
 
 type ButtonProps = Omit<ComponentProps<"button">, "size"> & {
   variant?: "primary" | "secondary" | "danger" | "accent";

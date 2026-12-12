@@ -3,9 +3,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { Suspense, type ReactNode } from "react";
 import { notFound, redirect } from "next/navigation";
-import { Plus } from "lucide-react";
 import type { Rol } from "@/shared/api/contract.generated";
-import { ActionLink } from "@/components/ui/controls";
 import { AppShell, PageHeader, Topbar } from "@/components/ui/layout";
 import { AlertBanner, LoadingSkeleton } from "@/components/ui/feedback";
 import { hasAdminAccess, sectionAccess } from "@/core/access";
@@ -70,10 +68,10 @@ async function RoleLayout({ role, children }: { role: Rol; children: ReactNode }
   );
 
   const sidebarAction = role === "Ciudadano"
-    ? <ActionLink href="/ciudadano/citas/nueva" className="w-full"><Plus aria-hidden className="size-4" /> Nueva cita</ActionLink>
+    ? { href: "/ciudadano/citas/nueva", label: "Nueva cita" }
     : role === "Administrador" && hasAdminAccess(profile, sectionAccess.centers) && profile.centroId === null
-      ? <ActionLink href="/admin/centros/nuevo" className="w-full"><Plus aria-hidden className="size-4" /> Nuevo centro</ActionLink>
-      : null;
+      ? { href: "/admin/centros/nuevo", label: "Nuevo centro" }
+      : undefined;
 
   return (
     <AppShell

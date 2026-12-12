@@ -9,6 +9,13 @@ const statuses = {
   "Anomalía preventiva": "bg-status-alert-bg text-status-alert border-status-alert/25",
   Activo: "bg-status-approved-bg text-status-approved border-status-approved/25",
   Inactivo: "bg-surface-subtle text-muted border-border-soft",
+  Confirmada: "bg-brand-tint text-brand-primary border-brand-primary/25",
+  Cancelada: "bg-status-rejected-bg text-status-rejected border-status-rejected/25",
+  "En inspección": "bg-status-pending-bg text-status-pending border-status-pending/25",
+  Completada: "bg-brand-tint text-brand-primary border-brand-primary/25",
+  "En curso": "bg-status-pending-bg text-status-pending border-status-pending/25",
+  Pendiente: "bg-status-pending-bg text-status-pending border-status-pending/25",
+  Emitido: "bg-status-approved-bg text-status-approved border-status-approved/25",
 } as const;
 
 const dots = {
@@ -20,6 +27,13 @@ const dots = {
   "Anomalía preventiva": "bg-status-alert",
   Activo: "bg-status-approved",
   Inactivo: "bg-subtle",
+  Confirmada: "bg-brand-primary",
+  Cancelada: "bg-status-rejected",
+  "En inspección": "bg-status-pending",
+  Completada: "bg-brand-primary",
+  "En curso": "bg-status-pending",
+  Pendiente: "bg-status-pending",
+  Emitido: "bg-status-approved",
 } as const;
 
 export function Badge({ status }: { status: keyof typeof statuses }) {

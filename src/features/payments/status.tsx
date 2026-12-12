@@ -115,7 +115,7 @@ export function PaymentStatus({ actor, initial }: { actor: string; initial: Pago
   const pending = payment.estado === "PENDIENTE";
   const approved = payment.estado === "APROBADO";
   const amount = new Intl.NumberFormat("es-DO", { style: "currency", currency: payment.moneda }).format(payment.monto);
-  const stepIndex = pending ? 1 : approved ? 3 : 2;
+  const stepIndex = approved ? 3 : 1;
 
   return <div className="mx-auto max-w-3xl space-y-5">
     <Card>

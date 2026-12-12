@@ -94,7 +94,7 @@ async function InspectionList({ paging, tab }: { paging: Paging; tab: "abiertas"
     <ul className="grid gap-4 sm:grid-cols-2">{items.map((inspection) => <li key={inspection.id}><Card className="space-y-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h2 className="font-semibold text-primary">{dominicanDateTime(inspection.inicioUtc)}</h2>
-        {inspection.resultado ? <Badge status={inspection.resultado} /> : <Badge status="RETENIDO" />}
+        {inspection.resultado ? <Badge status={inspection.resultado} /> : <Badge status="En curso" />}
       </div>
       <p className="text-xs text-muted">Reglas {inspection.versionReglas} · Leves: {inspection.l} · Medianos: {inspection.md} · Graves: {inspection.g}</p>
       <ActionLink secondary className="w-full" href={"/inspector/inspecciones/" + inspection.id}>

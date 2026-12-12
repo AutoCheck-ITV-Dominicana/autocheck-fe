@@ -4,13 +4,13 @@ import { useId, useRef, useState, type ReactNode } from "react";
 import { ChevronDown } from "lucide-react";
 import { cn } from "./classes";
 import { Button } from "./controls";
-import { PortalNavigation, type NavigationItem } from "./layout";
+import { PortalNavigation, type NavigationAction, type NavigationItem } from "./layout";
 
 export function RoleSidebar({ label, items, header, action }: {
   label: string;
   items: readonly NavigationItem[];
   header?: ReactNode;
-  action?: ReactNode;
+  action?: NavigationAction;
 }) {
   const id = useId();
   const trigger = useRef<HTMLButtonElement>(null);

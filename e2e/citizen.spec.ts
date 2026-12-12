@@ -47,6 +47,17 @@ test.beforeEach(async ({ request }) => {
   if (!fullStack) await request.post(endpoint("/__fixture/citizen"), { data: {} });
 });
 
+test("IH-01 cierra el menú móvil al seleccionar la acción Nueva cita", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await login(page);
+  const menu = page.getByRole("button", { name: "Menú del portal" });
+  await menu.click();
+  const nav = page.getByRole("navigation", { name: "Portal" });
+  await nav.getByRole("link", { name: "Nueva cita", exact: true }).click();
+  await expect(page).toHaveURL(/\/ciudadano\/citas\/nueva/);
+  await expect(menu).toHaveAttribute("aria-expanded", "false");
+});
+
 test("PA-03/04/12a crea vehículo, reserva, confirma el pago y cancela la cita", async ({ page, browser, request }, info) => {
   await login(page);
   await page.getByRole("link", { name: "Mis vehículos" }).click();
@@ -60,6 +71,8 @@ test("PA-03/04/12a crea vehículo, reserva, confirma el pago y cancela la cita",
   await expect(page.getByRole("main").getByText("Cita confirmada", { exact: true }).filter({ visible: true })).toBeVisible({ timeout: 25000 });
   await page.getByRole("link", { name: "Ver cita" }).click();
   await expect(page.getByRole("heading", { name: "Detalle de la cita" })).toBeVisible();
+  const progress = page.getByRole("list", { name: "Estado de la cita" });
+  await expect(progress.locator("[aria-current=step]")).toHaveText(/Confirmada/);
   const appointmentUrl = page.url();
   await expect(page.getByRole("definition").filter({ hasText: plate })).toBeVisible();
   await page.getByRole("button", { name: "Cancelar cita", exact: true }).click();

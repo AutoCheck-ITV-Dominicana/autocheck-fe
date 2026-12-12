@@ -39,12 +39,6 @@ function getDate(value: unknown) {
   return parsed.success ? parsed.data : undefined;
 }
 
-const appointmentBadge: Record<EstadoCita, "CONFIRMADO" | "Rechazado" | "RETENIDO" | "Aprobado"> = {
-  CONFIRMADA: "CONFIRMADO",
-  CANCELADA: "Rechazado",
-  EN_INSPECCION: "RETENIDO",
-  COMPLETADA: "Aprobado",
-};
 
 export async function AppointmentList({ search }: { search: Search }) {
   if (!await requireRole("Ciudadano")) return <AlertBanner variant="error">No se pudo validar la sesión.</AlertBanner>;
@@ -86,7 +80,7 @@ export async function AppointmentList({ search }: { search: Search }) {
             {cita.inspeccionAnteriorId ? <Wrench className="size-3.5 text-brand-accent" aria-hidden /> : <ShieldCheck className="size-3.5 text-brand-primary" aria-hidden />}
             {cita.inspeccionAnteriorId ? "Reinspección" : "Inspección"}
           </span>,
-          <Badge key="estado" status={appointmentBadge[cita.estado]} />,
+          <Badge key="estado" status={appointmentLabels[cita.estado]} />,
           <Link key="detail" className="font-semibold hover:underline" href={list + "/" + cita.id}>Ver detalle</Link>,
         ],
       }))} empty="No hay citas para estos filtros." />
@@ -308,14 +302,13 @@ export async function AppointmentDetail({ id, cancelled }: { id: string; cancell
     portalRequest("GET /api/vehiculos/{id}", { params: { id: cita.vehiculoId } }),
   ]);
   const canCancel = cita.estado === "CONFIRMADA" && isFutureInstant(cita.inicioUtc);
-  const timelineStep = cita.estado === "COMPLETADA" ? 4 : cita.estado === "EN_INSPECCION" ? 2 : cita.estado === "CANCELADA" ? 0 : 1;
+  const timelineStep = cita.estado === "COMPLETADA" ? 2 : cita.estado === "EN_INSPECCION" ? 1 : 0;
 
   return <>
     <Link href={list} className="inline-flex items-center gap-1.5 text-sm font-semibold hover:underline">
       <ArrowLeft className="size-4" aria-hidden /> Volver a mis citas
     </Link>
-    <PageHeader title="Detalle de la cita" description={"Referencia " + cita.id}
-      actions={<Badge status={appointmentBadge[cita.estado]} />} />
+    <PageHeader title="Detalle de la cita" description={"Referencia " + cita.id} />
     {cancelled && cita.estado === "CANCELADA" && <AlertBanner>Cita cancelada.</AlertBanner>}
 
     <div className="grid items-start gap-5 xl:grid-cols-3">
@@ -326,7 +319,7 @@ export async function AppointmentDetail({ id, cancelled }: { id: string; cancell
             <span className="text-xs font-semibold text-muted">{cita.inspeccionAnteriorId ? "Reinspección" : "Inspección estándar"}</span>
           </div>
           {cita.estado !== "CANCELADA" && (
-            <Stepper label="Estado de la cita" steps={["Confirmada", "En centro", "En inspección", "Completada"]} current={timelineStep} />
+            <Stepper label="Estado de la cita" steps={["Confirmada", "En inspección", "Completada"]} current={timelineStep} />
           )}
           <dl className="grid gap-4 pt-2 sm:grid-cols-2">
             <div className="rounded-control border border-border-soft bg-surface-soft/40 p-3.5">

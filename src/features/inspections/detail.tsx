@@ -34,7 +34,7 @@ export async function InspectionDetail({ params }: Pick<PageProps<"/inspector/in
       <ArrowLeft className="size-4" aria-hidden /> Volver a inspecciones
     </Link>
     <PageHeader title="Detalle de inspección" description={"Reglas " + inspection.versionReglas}
-      actions={inspection.resultado ? <Badge status={inspection.resultado} /> : <Badge status="RETENIDO" />} />
+      actions={inspection.resultado ? <Badge status={inspection.resultado} /> : <Badge status="En curso" />} />
   </>;
   if (inspection.estado === "CERRADA") return <>{header}
     <Card className="space-y-5">

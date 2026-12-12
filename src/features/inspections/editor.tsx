@@ -69,14 +69,14 @@ export function InspectionEditor({ initial, categories, subcategories }: {
     setFeedback({ message: result.message, error: true });
   }
 
-  return <div className="grid items-start gap-5 xl:grid-cols-[minmax(0,1fr)_18rem]">
-    <Card className="space-y-5">
+  return <div className="grid items-start gap-5 xl:grid-cols-3">
+    <Card className="space-y-5 xl:col-span-2">
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border-soft pb-4">
         <div>
           <h2 className="text-xl font-bold text-primary">{inspection.resultado ?? "Registro de defectos"}</h2>
           <p className="text-xs font-medium text-muted">Reglas de inspección {inspection.versionReglas}</p>
         </div>
-        {inspection.resultado ? <Badge status={inspection.resultado} /> : <Badge status="RETENIDO" />}
+        {inspection.resultado ? <Badge status={inspection.resultado} /> : <Badge status="En curso" />}
       </div>
       <InspectionCounts {...inspection} />
       {feedback && <AlertBanner variant={feedback.error ? "error" : "notice"}>{feedback.message}</AlertBanner>}

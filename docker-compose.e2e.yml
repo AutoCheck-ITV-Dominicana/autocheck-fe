@@ -135,9 +135,10 @@ services:
     image: postgres:17
     environment:
       PGPASSWORD: e2e-only
-    command: ["psql", "-h", "postgres", "-U", "postgres", "-d", "autocheck", "-v", "ON_ERROR_STOP=1", "-f", "/seed.sql"]
+    command: ["psql", "-h", "postgres", "-U", "postgres", "-d", "autocheck", "-v", "ON_ERROR_STOP=1", "-f", "/vehicle-photo.sql", "-f", "/seed.sql"]
     volumes:
       - ./e2e/fixtures/seed.sql:/seed.sql:ro
+      - ./scripts/sql/vehicle-photo.sql:/vehicle-photo.sql:ro
     depends_on:
       migrate:
         condition: service_completed_successfully

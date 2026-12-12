@@ -28,10 +28,11 @@ async function WeeklyVolume({ today, center }: { today: string; center?: string 
     };
   });
   const maximum = Math.max(1, ...points.map(point => point.volume ?? 0));
+  const incomplete = points.some(point => point.volume === null);
   const totalClosed = points.reduce((sum, p) => sum + (p.volume ?? 0), 0);
   const totalApproved = points.reduce((sum, p) => sum + p.approved, 0);
   const totalRejected = points.reduce((sum, p) => sum + p.rejected, 0);
-  const approvalRate = totalClosed > 0 ? Math.round((totalApproved / totalClosed) * 100) : null;
+  const approvalRate = !incomplete && totalClosed > 0 ? Math.round((totalApproved / totalClosed) * 100) : null;
 
   return <div className="grid gap-5 xl:grid-cols-3">
     <Card className="space-y-4 xl:col-span-2">
@@ -42,7 +43,7 @@ async function WeeklyVolume({ today, center }: { today: string; center?: string 
         </div>
         <Link href="/admin/reportes" className="text-sm font-semibold hover:underline">Ver reportes</Link>
       </div>
-      {points.some(point => point.volume === null) && <p className="text-sm text-muted">Hay días cuyos totales no se pudieron consultar.</p>}
+      {incomplete && <p className="text-sm text-muted">Hay días cuyos totales no se pudieron consultar.</p>}
       <ul className="grid grid-cols-7 items-end gap-1.5 rounded-control border border-border-soft bg-surface-soft/50 p-3 sm:gap-3 sm:p-5">
         {points.map(({ day, volume }) => <li key={day} className="flex min-w-0 flex-col items-center text-xs">
           <div className="flex h-28 w-full flex-col items-center justify-end sm:h-40">
@@ -69,11 +70,11 @@ async function WeeklyVolume({ today, center }: { today: string; center?: string 
       <dl className="space-y-2 text-sm">
         <div className="flex items-center justify-between rounded-control border border-border-soft px-3 py-2">
           <dt className="flex items-center gap-2 text-muted"><span className="size-2.5 rounded-full bg-status-approved" /> Aprobadas</dt>
-          <dd className="font-bold text-primary tabular-nums">{totalApproved}</dd>
+          <dd className="font-bold text-primary tabular-nums">{incomplete ? "Sin datos" : totalApproved}</dd>
         </div>
         <div className="flex items-center justify-between rounded-control border border-border-soft px-3 py-2">
           <dt className="flex items-center gap-2 text-muted"><span className="size-2.5 rounded-full bg-brand-accent" /> Rechazadas</dt>
-          <dd className="font-bold text-primary tabular-nums">{totalRejected}</dd>
+          <dd className="font-bold text-primary tabular-nums">{incomplete ? "Sin datos" : totalRejected}</dd>
         </div>
       </dl>
     </Card>

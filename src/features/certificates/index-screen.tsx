@@ -20,7 +20,7 @@ export async function CertificateIndex({ search }: { search: Record<string, stri
       id: item.id,
       cells: [
         dominicanDateTime(item.emisionUtc),
-        <Badge key="est" status={item.estado === "EMITIDO" ? "Aprobado" : "RETENIDO"} />,
+        <Badge key="est" status={item.estado === "EMITIDO" ? "Emitido" : "Pendiente"} />,
         <Link key="certificate" className="font-semibold hover:underline" href={path + "/" + item.id}>Ver certificado</Link>,
       ],
     }))} />

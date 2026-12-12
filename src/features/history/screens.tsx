@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ArrowLeft, CarFront, CheckCircle2, ChevronRight, ClipboardList, ShieldAlert } from "lucide-react";
+import { ArrowLeft, CarFront, CheckCircle2, ChevronRight, ClipboardList, Clock3, ShieldAlert } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { AlertBanner, EmptyState } from "@/components/ui/feedback";
 import { Card, PageHeader, PortalNavigation } from "@/components/ui/layout";
@@ -172,13 +172,16 @@ export async function CitizenInspection({ params, searchParams }: PageProps<"/ci
   return <>
     <Link className={linkStyle} href={historyPath + "/" + inspection.vehiculoId}><ArrowLeft className="size-4" aria-hidden /> Volver al historial</Link>
     <PageHeader title="Resultado de inspección" description={"Reglas de inspección " + inspection.versionReglas}
-      actions={inspection.resultado ? <Badge status={inspection.resultado} /> : undefined} />
+      actions={<Badge status={inspection.resultado ?? "En curso"} />} />
     <Card className="space-y-5">
       <div className="rounded-panel border border-border-soft bg-surface-soft/50 p-6 text-center">
         <span className={inspection.resultado === "Aprobado"
           ? "mx-auto grid size-14 place-items-center rounded-full bg-status-approved-bg text-status-approved"
-          : "mx-auto grid size-14 place-items-center rounded-full bg-status-rejected-bg text-status-rejected"}>
-          {inspection.resultado === "Aprobado" ? <CheckCircle2 aria-hidden className="size-7" /> : <ShieldAlert aria-hidden className="size-7" />}
+          : inspection.resultado === "Rechazado"
+            ? "mx-auto grid size-14 place-items-center rounded-full bg-status-rejected-bg text-status-rejected"
+            : "mx-auto grid size-14 place-items-center rounded-full bg-surface-soft text-brand-primary"}>
+          {inspection.resultado === "Aprobado" ? <CheckCircle2 aria-hidden className="size-7" />
+            : inspection.resultado === "Rechazado" ? <ShieldAlert aria-hidden className="size-7" /> : <Clock3 aria-hidden className="size-7" />}
         </span>
         <h2 className="mt-3 text-2xl font-bold text-primary">{inspection.resultado ?? "En curso"}</h2>
         {inspection.cierreUtc && <p className="mt-1 text-sm text-muted">Cierre {dominicanDateTime(inspection.cierreUtc)}</p>}

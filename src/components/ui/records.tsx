@@ -30,7 +30,7 @@ export function Pager({ path, page, more, filters, cursor }: {
   filters?: Record<string, string | undefined>;
 }) {
   const url = (values: Record<string, string | undefined>) => ({
-    pathname: path, query: { ...filters, ...values },
+    pathname: path, query: Object.fromEntries(Object.entries({ ...filters, ...values }).filter(([, value]) => value !== undefined)),
   });
   const hasPrev = page > 1;
   const hasNext = page < 500000 && Boolean(cursor || more);
@@ -39,30 +39,30 @@ export function Pager({ path, page, more, filters, cursor }: {
     <div className="inline-flex flex-wrap items-center gap-1 rounded-panel border border-border-soft bg-surface-elevated p-1 text-xs shadow-xs">
       {hasPrev ? (
         <Link
-          className="inline-flex min-h-9 items-center gap-1 rounded-control px-3 py-1.5 font-semibold text-primary no-underline transition-colors hover:bg-surface-soft"
+          className="inline-flex min-h-11 items-center gap-1 rounded-control px-3 py-1.5 font-semibold text-primary no-underline transition-colors hover:bg-surface-soft"
           href={url({ pagina: String(page - 1), cursor: undefined })}
         >
           <ChevronLeft className="size-3.5" aria-hidden /> Anterior
         </Link>
       ) : (
-        <span aria-disabled="true" className="inline-flex min-h-9 items-center gap-1 rounded-control px-3 py-1.5 font-medium text-muted opacity-55 select-none">
+        <span aria-disabled="true" className="inline-flex min-h-11 items-center gap-1 rounded-control px-3 py-1.5 font-medium text-muted select-none">
           <ChevronLeft className="size-3.5" aria-hidden /> Anterior
         </span>
       )}
 
-      <span className="inline-flex min-h-9 items-center rounded-control bg-surface-soft px-3.5 py-1.5 font-semibold text-brand-primary">
+      <span aria-current="page" className="inline-flex min-h-11 items-center rounded-control bg-surface-soft px-3.5 py-1.5 font-semibold text-brand-primary">
         Página {page}
       </span>
 
       {hasNext ? (
         <Link
-          className="inline-flex min-h-9 items-center gap-1 rounded-control bg-brand-primary px-3 py-1.5 font-semibold text-on-brand no-underline transition-colors hover:bg-brand-primary-hover"
+          className="inline-flex min-h-11 items-center gap-1 rounded-control bg-brand-primary px-3 py-1.5 font-semibold text-on-brand no-underline transition-colors hover:bg-brand-primary-hover"
           href={url({ pagina: String(page + 1), cursor: cursor || undefined })}
         >
           Siguiente <ChevronRight className="size-3.5" aria-hidden />
         </Link>
       ) : (
-        <span aria-disabled="true" className="inline-flex min-h-9 items-center gap-1 rounded-control px-3 py-1.5 font-medium text-muted opacity-55 select-none">
+        <span aria-disabled="true" className="inline-flex min-h-11 items-center gap-1 rounded-control px-3 py-1.5 font-medium text-muted select-none">
           Siguiente <ChevronRight className="size-3.5" aria-hidden />
         </span>
       )}

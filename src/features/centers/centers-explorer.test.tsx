@@ -45,7 +45,7 @@ describe("CentersExplorer", () => {
     render(<CentersExplorer />);
 
     await waitFor(() => {
-      expect(screen.getByText("2 centros activos")).toBeInTheDocument();
+      expect(screen.getByRole("status")).toHaveTextContent("2 centros encontrados");
     });
 
     expect(screen.getAllByText("Santo Domingo Central").length).toBeGreaterThanOrEqual(1);
@@ -57,9 +57,20 @@ describe("CentersExplorer", () => {
 
     expect(screen.queryByText("Santo Domingo Central")).not.toBeInTheDocument();
     expect(screen.getAllByText("Santiago Norte — Estrella Sadhalá").length).toBeGreaterThanOrEqual(1);
-    expect(screen.getByRole("link", { name: /Abrir en Maps/i })).toHaveAttribute(
-      "href",
-      "https://www.google.com/maps/search/?api=1&query=19.4586,-70.6928",
-    );
+    const mapsLink = screen.getByRole<HTMLAnchorElement>("link", { name: /Abrir en Maps/i });
+    expect(new URL(mapsLink.href).searchParams.get("query")).toContain("Av. Estrella Sadhalá #210, Santiago");
+    const frame = screen.getByTitle(/Mapa de Google Maps para Santiago/);
+    expect(frame).toHaveAttribute("sandbox", expect.stringContaining("allow-scripts"));
+    expect(frame).toHaveAttribute("referrerPolicy", "strict-origin-when-cross-origin");
+  });
+
+  it("no muestra centros ficticios cuando el directorio activo está vacío", async () => {
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue({
+      ok: true,
+      json: async () => ({ source: "database", items: [] }),
+    }));
+    render(<CentersExplorer />);
+    expect(await screen.findByText(/No hay centros en la ubicación/)).toBeInTheDocument();
+    expect(screen.queryByText(/Catálogo de demostración/)).not.toBeInTheDocument();
   });
 });

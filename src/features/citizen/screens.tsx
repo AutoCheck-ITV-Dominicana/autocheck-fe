@@ -6,6 +6,7 @@ import {
 } from "lucide-react";
 import { notFound } from "next/navigation";
 import { requireRole } from "@/features/identity/guards";
+import { CancelAppointment } from "@/features/appointments/cancel";
 import { portalError, portalRequest } from "@/features/inspections/backend";
 import { Badge } from "@/components/ui/badge";
 import { ActionLink } from "@/components/ui/controls";
@@ -14,33 +15,27 @@ import { Card, PageHeader } from "@/components/ui/layout";
 import { Pager, RecordTable } from "@/components/ui/records";
 import { DashboardVehicles, type DashboardVehicleItem } from "@/features/citizen/dashboard-vehicles";
 import { loadVehicleCatalogMaps } from "@/features/vehicles/catalogs";
+import { checkPhotoOwner } from "@/features/vehicles/photo-owner";
 import { readVehiclePhotos } from "@/features/vehicles/photo-store";
 import { VehiclePhotoPicker } from "@/features/vehicles/vehicle-photo-picker";
-import { dominicanDateTime, dominicanDay } from "@/shared/dates/dominican";
+import { dominicanDateTime } from "@/shared/dates/dominican";
 import { pageIndex, pageSize, uuid } from "@/shared/forms/portal-input";
-import type { EstadoCita } from "@/shared/api/contract.generated";
 import { saveProfile } from "./profile-action";
 import { ProfileForm } from "./profile-form";
+import { upcomingAppointment } from "./upcoming-appointment";
 
 const vehiclePath = "/ciudadano/vehiculos";
 const profilePath = "/ciudadano/perfil";
 export const appointmentLabels = {
   CONFIRMADA: "Confirmada", CANCELADA: "Cancelada", EN_INSPECCION: "En inspección", COMPLETADA: "Completada",
-};
-
-const appointmentBadge: Record<EstadoCita, "CONFIRMADO" | "Rechazado" | "RETENIDO" | "Aprobado"> = {
-  CONFIRMADA: "CONFIRMADO",
-  CANCELADA: "Rechazado",
-  EN_INSPECCION: "RETENIDO",
-  COMPLETADA: "Aprobado",
-};
+} as const;
 
 export async function CitizenDashboard() {
   if (!await requireRole("Ciudadano")) return <AlertBanner variant="error">No se pudo validar la sesión.</AlertBanner>;
   const [profile, vehicles, upcoming, recent, centers, catalogMaps] = await Promise.all([
     portalRequest("GET /api/usuarios/me", {}),
     portalRequest("GET /api/vehiculos", { query: { pagina: 1, tamano: 10 } }),
-    portalRequest("GET /api/citas", { query: { pagina: 1, tamano: 3, estado: "CONFIRMADA", desde: dominicanDay() } }),
+    upcomingAppointment(new Date(), input => portalRequest("GET /api/citas", input)),
     portalRequest("GET /api/citas", { query: { pagina: 1, tamano: 5 } }),
     portalRequest("GET /api/centros", { query: { pagina: 1, tamano: pageSize } }),
     loadVehicleCatalogMaps(),
@@ -61,12 +56,12 @@ export async function CitizenDashboard() {
   const vehicleMap = new Map(vehicleItems.map((item) => [item.id, item]));
   const vehiclePhotos = await readVehiclePhotos(vehicleItems.map((item) => item.id));
   const primaryVehicle = vehicleItems[0] ?? null;
-  const nextCita = upcoming?.ok ? upcoming.body.items[0] ?? null : null;
+  const nextCita = upcoming.ok ? upcoming.next : null;
   const nextCenter = nextCita ? centerMap.get(nextCita.centroId) ?? null : null;
 
   const welcomeSummary = primaryVehicle
     ? nextCita
-      ? `Tu ${primaryVehicle.marcaNombre} ${primaryVehicle.modeloNombre} ${primaryVehicle.anio} (${primaryVehicle.matricula}) está al día. Tienes una inspección confirmada próximamente.`
+      ? "Tienes una inspección confirmada próximamente."
       : `Tu ${primaryVehicle.marcaNombre} ${primaryVehicle.modeloNombre} ${primaryVehicle.anio} (${primaryVehicle.matricula}) está activo. Puedes agendar una inspección o subir una foto para identificarlo.`
     : "Consulta tus vehículos, sube su foto de identificación, agenda citas y descarga tus certificados.";
 
@@ -106,10 +101,10 @@ export async function CitizenDashboard() {
                   <span key="fecha" className="text-xs font-medium whitespace-nowrap text-primary">{dominicanDateTime(cita.inicioUtc)}</span>,
                   <div key="lugar" className="text-xs leading-snug">
                     <p className="font-semibold text-primary">{centerName}</p>
-                    <p className="text-[11px] text-muted">{plate}</p>
+                    <p className="text-xs text-muted">{plate}</p>
                   </div>,
-                  <span key="estado" className="inline-flex shrink-0 whitespace-nowrap [&>span]:px-2 [&>span]:py-0.5 [&>span]:text-[11px] [&>span]:whitespace-nowrap">
-                    <Badge status={appointmentBadge[cita.estado]} />
+                  <span key="estado" className="inline-flex shrink-0 whitespace-nowrap">
+                    <Badge status={appointmentLabels[cita.estado]} />
                   </span>,
                   <Link key="detalle" className="text-xs font-semibold whitespace-nowrap hover:underline" href={"/ciudadano/citas/" + cita.id}>Ver cita</Link>,
                 ],
@@ -125,7 +120,7 @@ export async function CitizenDashboard() {
             <h2 className="text-lg font-semibold text-primary">Próxima cita</h2>
             <CalendarDays className="size-5 text-brand-accent" aria-hidden />
           </div>
-          {upcoming?.ok ? (
+          {upcoming.ok ? (
             nextCita ? (
               <>
                 <div className="space-y-2 rounded-control border border-border-soft bg-surface p-4">
@@ -139,13 +134,13 @@ export async function CitizenDashboard() {
                     </span>
                   </div>
                 </div>
-                <div className="grid grid-cols-2 gap-2.5">
-                  <ActionLink secondary href={{ pathname: "/ciudadano/citas/nueva", query: { vehiculo: nextCita.vehiculoId } }} className="min-h-10 px-3 text-xs">
-                    Reagendar
-                  </ActionLink>
-                  <ActionLink secondary href={"/ciudadano/citas/" + nextCita.id} className="min-h-10 border-status-rejected/40 px-3 text-xs text-status-rejected hover:bg-status-rejected-bg">
-                    Ver / Cancelar
-                  </ActionLink>
+                <div className="flex flex-wrap gap-2.5">
+                  <CancelAppointment key={nextCita.id} id={nextCita.id} inicioUtc={nextCita.inicioUtc}
+                    reschedule={"/ciudadano/citas/nueva?" + new URLSearchParams({
+                      vehiculo: nextCita.vehiculoId,
+                      ...(nextCita.inspeccionAnteriorId ? { anterior: nextCita.inspeccionAnteriorId } : {}),
+                    })} />
+                  <ActionLink secondary href={"/ciudadano/citas/" + nextCita.id}>Ver cita</ActionLink>
                 </div>
               </>
             ) : (
@@ -154,7 +149,7 @@ export async function CitizenDashboard() {
                 <ActionLink secondary href="/ciudadano/citas" className="w-full">Consultar citas</ActionLink>
               </>
             )
-          ) : <AlertBanner variant="error">{portalError(upcoming)}</AlertBanner>}
+          ) : <AlertBanner variant="error">{portalError(upcoming.failure)}</AlertBanner>}
         </Card>
 
         <Card className="space-y-3">
@@ -370,13 +365,14 @@ export async function VehicleList({ search }: { search: Record<string, string | 
 export async function VehicleScreen({ id, saved = false }: { id: string; saved?: boolean }) {
   if (!uuid.safeParse(id).success) notFound();
   if (!await requireRole("Ciudadano")) return <AlertBanner variant="error">No se pudo validar la sesión.</AlertBanner>;
-  const [catalogMaps, detail, photos] = await Promise.all([
+  const [catalogMaps, detail] = await Promise.all([
     loadVehicleCatalogMaps(),
     portalRequest("GET /api/vehiculos/{id}", { params: { id } }),
-    readVehiclePhotos([id]),
   ]);
   if (!detail?.ok) return <AlertBanner variant="error">{portalError(detail)}</AlertBanner>;
   const vehicle = detail.body;
+  const owner = await checkPhotoOwner(vehicle, input => portalRequest("GET /api/vehiculos", input));
+  const photos = owner.owned ? await readVehiclePhotos([vehicle.id]) : {};
   const meta = catalogMaps.resolve(vehicle);
   return <>
     <Link href={vehiclePath} className="inline-flex items-center gap-1.5 text-sm font-semibold hover:underline">
@@ -388,11 +384,11 @@ export async function VehicleScreen({ id, saved = false }: { id: string; saved?:
     <div className="grid items-start gap-5 xl:grid-cols-3">
       <Card className="space-y-5 xl:col-span-2">
         <div className="flex flex-wrap items-start gap-5 border-b border-border-soft pb-5">
-          <VehiclePhotoPicker vehicleId={vehicle.id} plate={vehicle.matricula} initialPhoto={photos[vehicle.id] ?? null} />
+          {owner.owned && <VehiclePhotoPicker vehicleId={vehicle.id} plate={vehicle.matricula} initialPhoto={photos[vehicle.id] ?? null} />}
           <div className="pt-1">
             <p className="text-xs font-semibold tracking-wider text-muted uppercase">Vehículo registrado</p>
             <p className="text-xl font-bold text-primary">{vehicle.matricula}</p>
-            <p className="mt-1 text-xs text-muted">Sube una foto frontal o lateral para identificar tu vehículo rápidamente.</p>
+            {owner.owned && <p className="mt-1 text-xs text-muted">Sube una foto frontal o lateral para identificar tu vehículo rápidamente.</p>}
           </div>
         </div>
         <dl className="grid gap-4 sm:grid-cols-2">

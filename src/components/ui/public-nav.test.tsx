@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import { PublicNav } from "./public-nav";
 
@@ -34,5 +34,20 @@ describe("PublicNav", () => {
     expect(scrollToSpy).toHaveBeenCalledWith({ top: 0, behavior: "smooth" });
 
     scrollToSpy.mockRestore();
+  });
+
+  it("reconcilia el enlace activo cuando termina un desplazamiento interrumpido", () => {
+    vi.useFakeTimers();
+    try {
+      render(<PublicNav />);
+      act(() => vi.advanceTimersByTime(30));
+      const link = screen.getByRole("link", { name: "Centros" });
+      fireEvent.click(link);
+      expect(link).toHaveAttribute("aria-current", "location");
+      act(() => vi.advanceTimersByTime(751));
+      expect(screen.getByRole("link", { name: "Inicio" })).toHaveAttribute("aria-current", "page");
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });

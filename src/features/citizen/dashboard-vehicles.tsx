@@ -27,7 +27,6 @@ export function DashboardVehicles({
   initialPhotos: Record<string, string>;
 }) {
   const [selectedId, setSelectedId] = useState<string>(vehicles[0]?.id ?? "");
-  const [photos, setPhotos] = useState<Record<string, string>>(initialPhotos);
 
   const active = vehicles.find((item) => item.id === selectedId) ?? vehicles[0] ?? null;
 
@@ -49,17 +48,16 @@ export function DashboardVehicles({
       </div>
 
       {vehicles.length > 1 && (
-        <div className="flex flex-wrap gap-2" role="tablist" aria-label="Seleccionar vehículo">
+        <div className="flex flex-wrap gap-2" role="group" aria-label="Seleccionar vehículo">
           {vehicles.map((vehicle) => {
             const isSelected = active?.id === vehicle.id;
             return (
               <button
                 key={vehicle.id}
                 type="button"
-                role="tab"
-                aria-selected={isSelected}
+                aria-pressed={isSelected}
                 onClick={() => setSelectedId(vehicle.id)}
-                className={`cursor-pointer rounded-control border px-3 py-1.5 text-xs font-semibold transition-colors ${
+                className={`min-h-11 cursor-pointer rounded-control border px-3 py-1.5 text-xs font-semibold transition-colors ${
                   isSelected
                     ? "border-brand-primary bg-surface-soft text-brand-primary"
                     : "border-border-soft bg-surface-elevated text-muted hover:border-brand-primary/60 hover:text-primary"
@@ -74,20 +72,9 @@ export function DashboardVehicles({
 
       {active ? (
         <div className="flex flex-col items-center gap-6 sm:flex-row sm:items-start">
-          <VehiclePhotoPicker
-            key={active.id}
-            vehicleId={active.id}
-            plate={active.matricula}
-            initialPhoto={photos[active.id] ?? null}
-            onPhotoChange={(nextPhoto) => {
-              setPhotos((prev) => {
-                const updated = { ...prev };
-                if (nextPhoto) updated[active.id] = nextPhoto;
-                else delete updated[active.id];
-                return updated;
-              });
-            }}
-          />
+          {vehicles.map(vehicle => <div key={vehicle.id} hidden={vehicle.id !== active.id}>
+            <VehiclePhotoPicker vehicleId={vehicle.id} plate={vehicle.matricula} initialPhoto={initialPhotos[vehicle.id]} />
+          </div>)}
 
           <div className="w-full min-w-0 flex-1 space-y-4">
             <div className="flex flex-wrap items-start justify-between gap-2">

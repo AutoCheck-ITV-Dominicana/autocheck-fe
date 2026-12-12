@@ -1,10 +1,11 @@
 import Link from "next/link";
 import {
   BarChart3, Building2, CalendarDays, CarFront, ClipboardCheck,
-  FileBadge2, HelpCircle, LayoutDashboard, Search, ShieldCheck, Sliders, UserRound, UsersRound,
+  FileBadge2, HelpCircle, LayoutDashboard, Plus, Search, ShieldCheck, Sliders, UserRound, UsersRound,
 } from "lucide-react";
 import { Suspense, type ComponentProps, type ReactNode } from "react";
 import { cn } from "./classes";
+import { ActionLink } from "./controls";
 import { LoadingSkeleton } from "./feedback";
 
 export function PortalPage({ children }: { children: ReactNode }) {
@@ -53,18 +54,21 @@ const navIcons = {
 
 export type NavIconKey = keyof typeof navIcons;
 export type NavigationItem = { href: string; label: string; current?: boolean; icon?: NavIconKey };
+export type NavigationAction = Pick<NavigationItem, "href" | "label">;
 
 export function PortalNavigation({ label, items, horizontal = false, onNavigate, id, className, header, action }: {
   label: string; items: readonly NavigationItem[]; horizontal?: boolean;
   onNavigate?: () => void; id?: string; className?: string;
-  header?: ReactNode; action?: ReactNode;
+  header?: ReactNode; action?: NavigationAction;
 }) {
   return <nav id={id} aria-label={label} className={cn(
     !horizontal && "rounded-panel border border-border-soft bg-surface-soft p-3 shadow-panel",
     className,
   )}>
     {!horizontal && header && <div className="mb-3 border-b border-border-soft px-2 pb-3">{header}</div>}
-    {!horizontal && action && <div className="mb-3">{action}</div>}
+    {!horizontal && action && <ActionLink href={action.href} onNavigate={onNavigate} className="mb-3 w-full">
+      <Plus aria-hidden className="size-4" /> {action.label}
+    </ActionLink>}
     <ul className={horizontal ? "flex flex-wrap gap-2 border-b border-border-soft pb-2" : "space-y-1"}>{items.map(({ href, label, current, icon }) => {
       const Icon = icon ? navIcons[icon] : LayoutDashboard;
       return <li key={href}>

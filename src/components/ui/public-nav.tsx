@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
+import { cn } from "./classes";
 
 export const PUBLIC_NAV_ITEMS = [
   { href: "/", label: "Inicio", sectionId: null },
@@ -21,20 +22,30 @@ function resolveInitialHref(): PublicNavHref {
   return "/";
 }
 
-export function PublicNav() {
+export function PublicNav({ className }: { className?: string }) {
   const [activeHref, setActiveHref] = useState<PublicNavHref>("/");
-  const [indicator, setIndicator] = useState<{ left: number; width: number } | null>(null);
   const navRef = useRef<HTMLElement>(null);
-  const linkRefs = useRef<Partial<Record<PublicNavHref, HTMLAnchorElement | null>>>({});
   const scrollLockTimer = useRef<number | null>(null);
 
-  const measureIndicator = useCallback((href: PublicNavHref) => {
-    const activeEl = linkRefs.current[href];
-    if (!activeEl) return;
-    setIndicator({
-      left: activeEl.offsetLeft,
-      width: activeEl.offsetWidth,
-    });
+  const syncScroll = useCallback(() => {
+    if (scrollLockTimer.current !== null) return;
+    const doc = document.documentElement;
+    if (window.scrollY > 0 && window.scrollY + window.innerHeight >= doc.scrollHeight - 24) {
+      setActiveHref("#contacto");
+      return;
+    }
+    const headerBottom = navRef.current?.parentElement?.getBoundingClientRect().bottom ?? 80;
+    for (const item of [...PUBLIC_NAV_ITEMS].reverse()) {
+      if (!item.sectionId) continue;
+      const section = document.getElementById(item.sectionId);
+      if (!section) continue;
+      const scrollMargin = Number.parseFloat(window.getComputedStyle(section).scrollMarginTop) || 0;
+      if (section.getBoundingClientRect().top <= Math.max(headerBottom, scrollMargin) + 8) {
+        setActiveHref(item.href);
+        return;
+      }
+    }
+    setActiveHref("/");
   }, []);
 
   const lockScrollSpy = useCallback(() => {
@@ -43,33 +54,14 @@ export function PublicNav() {
     }
     scrollLockTimer.current = window.setTimeout(() => {
       scrollLockTimer.current = null;
+      syncScroll();
     }, 750);
-  }, []);
+  }, [syncScroll]);
 
   useEffect(() => {
-    const frameId = window.requestAnimationFrame(() => {
-      const initial = resolveInitialHref();
-      setActiveHref(initial);
-      measureIndicator(initial);
-    });
+    const frameId = window.requestAnimationFrame(() => setActiveHref(resolveInitialHref()));
     return () => window.cancelAnimationFrame(frameId);
-  }, [measureIndicator]);
-
-  useEffect(() => {
-    const frameId = window.requestAnimationFrame(() => {
-      measureIndicator(activeHref);
-    });
-    const navEl = navRef.current;
-    if (!navEl || typeof ResizeObserver === "undefined") {
-      return () => window.cancelAnimationFrame(frameId);
-    }
-    const observer = new ResizeObserver(() => measureIndicator(activeHref));
-    observer.observe(navEl);
-    return () => {
-      window.cancelAnimationFrame(frameId);
-      observer.disconnect();
-    };
-  }, [activeHref, measureIndicator]);
+  }, []);
 
   useEffect(() => {
     const handleHashChange = () => {
@@ -78,36 +70,17 @@ export function PublicNav() {
       setActiveHref(next);
     };
 
-    const handleScroll = () => {
-      if (scrollLockTimer.current !== null) return;
-      const doc = document.documentElement;
-      if (window.scrollY + window.innerHeight >= doc.scrollHeight - 24) {
-        setActiveHref("#contacto");
-        return;
-      }
-      const threshold = 160;
-      for (const item of [...PUBLIC_NAV_ITEMS].reverse()) {
-        if (!item.sectionId) continue;
-        const el = document.getElementById(item.sectionId);
-        if (el && el.getBoundingClientRect().top <= threshold) {
-          setActiveHref(item.href);
-          return;
-        }
-      }
-      setActiveHref("/");
-    };
-
     window.addEventListener("hashchange", handleHashChange);
-    window.addEventListener("scroll", handleScroll, { passive: true });
+    window.addEventListener("scroll", syncScroll, { passive: true });
     return () => {
       window.removeEventListener("hashchange", handleHashChange);
-      window.removeEventListener("scroll", handleScroll);
+      window.removeEventListener("scroll", syncScroll);
       if (scrollLockTimer.current !== null) {
         window.clearTimeout(scrollLockTimer.current);
         scrollLockTimer.current = null;
       }
     };
-  }, [lockScrollSpy]);
+  }, [lockScrollSpy, syncScroll]);
 
   const handleSelect = (href: PublicNavHref) => {
     lockScrollSpy();
@@ -115,41 +88,34 @@ export function PublicNav() {
   };
 
   return (
-    <nav ref={navRef} aria-label="Acceso público" className="relative hidden items-center gap-6 text-sm font-semibold md:flex">
+    <nav ref={navRef} aria-label="Acceso público" className={cn(
+      "flex w-full flex-wrap items-center justify-between gap-x-2 text-xs font-semibold sm:text-sm lg:w-auto lg:justify-start lg:gap-4", className,
+    )}>
       {PUBLIC_NAV_ITEMS.map((item) => {
         const isActive = activeHref === item.href;
-        const borderClass = indicator ? "border-transparent" : isActive ? "border-brand-primary" : "border-transparent";
         return (
           <Link
             key={item.href}
-            ref={(el) => {
-              linkRefs.current[item.href] = el;
-            }}
             href={item.href}
             aria-current={isActive ? (item.href === "/" ? "page" : "location") : undefined}
             onClick={(event) => {
+              if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
               handleSelect(item.href);
               if (item.href === "/") {
                 event.preventDefault();
                 if (window.location.hash) {
                   window.history.replaceState(null, "", "/");
                 }
-                window.scrollTo({ top: 0, behavior: "smooth" });
+                const reduceMotion = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+                window.scrollTo({ top: 0, behavior: reduceMotion ? "instant" : "smooth" });
               }
             }}
-            className={`border-b-2 pb-1 no-underline transition-colors hover:text-primary ${borderClass} ${isActive ? "text-primary" : "text-muted"}`}
+            className={`inline-flex min-h-11 items-center border-b-2 px-1 no-underline transition-colors hover:text-primary ${isActive ? "border-brand-primary text-primary" : "border-transparent text-muted"}`}
           >
             {item.label}
           </Link>
         );
       })}
-      {indicator && (
-        <span
-          aria-hidden="true"
-          style={{ left: indicator.left, width: indicator.width }}
-          className="pointer-events-none absolute bottom-0 h-0.5 rounded-full bg-brand-primary transition-[left,width] duration-200 ease-out"
-        />
-      )}
     </nav>
   );
 }

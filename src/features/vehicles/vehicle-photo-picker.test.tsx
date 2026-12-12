@@ -37,7 +37,7 @@ describe("VehiclePhotoPicker", () => {
     });
 
     await waitFor(() => {
-      expect(screen.getByAltText("Foto del vehículo ABC-1234")).toBeInTheDocument();
+      expect(screen.getByAltText("Foto del vehículo ABC-1234")).toHaveAttribute("src", "data:image/png;base64,QUJD");
     });
 
     fireEvent.click(screen.getByRole("button", { name: "Quitar foto de ABC-1234" }));

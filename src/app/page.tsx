@@ -1,7 +1,7 @@
 import Link from "next/link";
 import Image from "next/image";
 import {
-  ArrowRight, Award, CalendarDays, CarFront, CheckCircle2,
+  ArrowRight, Award, CalendarDays, CarFront,
   ShieldCheck, UserPlus,
 } from "lucide-react";
 import { ActionLink } from "@/components/ui/controls";
@@ -21,7 +21,7 @@ export default function Home() {
     <>
       <SkipToContent />
       <header className="sticky top-0 z-30 border-b border-border-soft bg-surface-elevated/90 backdrop-blur-md">
-        <div className="mx-auto flex h-20 max-w-7xl items-center justify-between gap-4 px-4 sm:px-6 xl:px-8">
+        <div className="mx-auto flex min-h-20 max-w-7xl flex-wrap items-center justify-between gap-x-4 px-4 py-2 sm:px-6 xl:px-8">
           <Link href="/" className="flex items-center gap-3 text-primary no-underline">
             <Image src="/brand/isotipo.jpg" alt="" width={40} height={40} className="size-10 rounded-control border border-border-soft object-cover" />
             <span className="grid leading-tight">
@@ -29,11 +29,12 @@ export default function Home() {
               <span className="text-xs font-semibold text-brand-primary">ITV Dominicana</span>
             </span>
           </Link>
-          <PublicNav />
-          <div className="flex items-center gap-2.5">
-            <ActionLink secondary href="/login" className="min-h-10 px-3.5 text-sm">Iniciar sesión</ActionLink>
-            <ActionLink href="/registro" className="min-h-10 px-3.5 text-sm">Registrarme</ActionLink>
+          <PublicNav className="hidden lg:flex" />
+          <div className="flex flex-wrap items-center gap-2">
+            <ActionLink secondary href="/login" className="px-2 text-sm sm:px-3.5">Iniciar sesión</ActionLink>
+            <ActionLink href="/registro" className="px-2 text-sm sm:px-3.5">Registrarme</ActionLink>
           </div>
+          <PublicNav className="lg:hidden" />
         </div>
       </header>
 
@@ -62,15 +63,6 @@ export default function Home() {
                   alt="Vehículo sobre la rampa de un centro moderno de inspección" preload
                   sizes="(max-width: 767px) 100vw, 50vw"
                   className="h-auto w-full rounded-control object-cover" />
-              </div>
-              <div className="mt-4 flex items-center gap-3 rounded-panel border border-border-soft bg-surface-elevated p-4 shadow-panel md:absolute md:-bottom-6 md:-left-6 md:mt-0">
-                <span className="grid size-11 shrink-0 place-items-center rounded-full bg-surface-soft text-brand-primary">
-                  <CheckCircle2 aria-hidden className="size-6" />
-                </span>
-                <div>
-                  <p className="text-xl font-bold tracking-tight text-primary">1.2M+</p>
-                  <p className="text-xs font-medium text-muted">Inspecciones gestionadas</p>
-                </div>
               </div>
             </div>
           </div>
@@ -110,7 +102,7 @@ export default function Home() {
 
           <CentersExplorer />
 
-          <Card id="preguntas" className="scroll-mt-24 space-y-4">
+          <Card id="preguntas" className="scroll-mt-40 space-y-4 lg:scroll-mt-24">
             <h2 className="text-2xl font-bold tracking-tight text-primary">Preguntas frecuentes</h2>
             <div className="grid gap-4 md:grid-cols-2">
               <details className="rounded-control border border-border-soft bg-surface-soft/40 p-4">
@@ -126,7 +118,7 @@ export default function Home() {
         </div>
       </main>
 
-      <footer id="contacto" className="scroll-mt-24 border-t-4 border-brand-primary bg-primary px-4 py-12 text-on-brand sm:px-6 xl:px-8">
+      <footer id="contacto" className="scroll-mt-40 border-t-4 border-brand-primary bg-primary px-4 py-12 text-on-brand sm:px-6 lg:scroll-mt-24 xl:px-8">
         <div className="mx-auto max-w-7xl space-y-10">
           <div className="grid gap-8 md:grid-cols-4">
             <div className="space-y-3 md:col-span-2">

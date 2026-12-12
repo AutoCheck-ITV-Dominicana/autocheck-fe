@@ -38,6 +38,8 @@ describe("editor de inspección", () => {
     editor({ ...initial, defectos: [{ categoria: null, subcategoria: null, descripcion: "Desgaste", severidad: "Leve", cantidad: 1 }] });
     expect(screen.getByRole("button", { name: "Cerrar inspección" })).toBeDisabled();
     expect(screen.getByText("Completa y guarda el registro antes de cerrar la inspección.")).toBeVisible();
+    expect(screen.getByText("En curso", { exact: true })).toBeVisible();
+    expect(screen.queryByText("RETENIDO")).not.toBeInTheDocument();
   });
 
   it("marca como inválida una cantidad fraccionaria y no guarda el registro", async () => {

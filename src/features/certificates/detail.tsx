@@ -23,7 +23,7 @@ export async function CertificateDetail({ params }: Pick<PageProps<"/ciudadano/c
       <ArrowLeft className="size-4" aria-hidden /> Volver al historial
     </Link>
     <PageHeader title="Certificado de inspección" description="Documento digital verificable emitido por AutoCheck."
-      actions={<Badge status={certificate.estado === "EMITIDO" ? "Aprobado" : "RETENIDO"} />} />
+      actions={<Badge status={certificate.estado === "EMITIDO" ? "Emitido" : "Pendiente"} />} />
     <Card className="max-w-2xl space-y-5">
       <div className="flex items-center gap-3 border-b border-border-soft pb-4">
         <span className="grid size-12 place-items-center rounded-control bg-surface-soft text-brand-primary">

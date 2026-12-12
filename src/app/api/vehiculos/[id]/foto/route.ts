@@ -1,16 +1,20 @@
 import type { NextRequest } from "next/server";
 import { z } from "zod";
 import { backendSession, RefreshRejected } from "@/features/identity/session-server";
-import { deleteVehiclePhoto, saveVehiclePhoto, vehiclePhotoInput } from "@/features/vehicles/photo-store";
-import { bffResponse, sameOrigin } from "@/shared/http/bff";
+import { MAX_PHOTO_REQUEST_BYTES, normalizeVehiclePhoto } from "@/features/vehicles/photo-input";
+import { checkPhotoOwner } from "@/features/vehicles/photo-owner";
+import { deleteVehiclePhoto, saveVehiclePhoto } from "@/features/vehicles/photo-store";
+import { uuid } from "@/shared/forms/portal-input";
+import { bffResponse, boundedJson, isJsonRequest, sameOrigin } from "@/shared/http/bff";
 
-const routeParams = z.object({ id: z.guid() });
+const routeParams = z.object({ id: uuid });
 
 async function authorizeVehicleOwner(request: NextRequest, vehicleId: string) {
   const session = backendSession(request.cookies);
   if (!session.access()) return { session, allowed: false as const, response: bffResponse(401) };
   try {
-    const result = await session.api(true).request(
+    const api = session.api(true);
+    const result = await api.request(
       "GET /api/vehiculos/{id}",
       { params: { id: vehicleId } },
       { signal: request.signal },
@@ -21,6 +25,18 @@ async function authorizeVehicleOwner(request: NextRequest, vehicleId: string) {
         allowed: false as const,
         response: session.commit(bffResponse(result.status, result.error, result.headers, "application/problem+json")),
       };
+    }
+    if (result.body.id !== vehicleId) {
+      return { session, allowed: false as const, response: session.commit(bffResponse(403)) };
+    }
+    const owner = await checkPhotoOwner(result.body, input =>
+      api.request("GET /api/vehiculos", input, { signal: request.signal }));
+    if (!owner.owned) {
+      const failure = owner.failure;
+      const response = failure
+        ? bffResponse(failure.status, failure.error, failure.headers, "application/problem+json")
+        : bffResponse(403);
+      return { session, allowed: false as const, response: session.commit(response) };
     }
     return { session, allowed: true as const };
   } catch (error) {
@@ -39,24 +55,29 @@ export async function PUT(request: NextRequest, { params }: RouteContext<"/api/v
   if (!sameOrigin(request)) return bffResponse(403);
   const parsedId = routeParams.safeParse(await params);
   if (!parsedId.success) return bffResponse(400);
+  const vehicleId = parsedId.data.id.toLowerCase();
+  const auth = await authorizeVehicleOwner(request, vehicleId);
+  if (!auth.allowed) return auth.response;
 
   let body: unknown;
   try {
-    body = await request.json();
+    if (!isJsonRequest(request)) throw new SyntaxError();
+    body = await boundedJson(request, request.signal, MAX_PHOTO_REQUEST_BYTES);
   } catch {
-    return bffResponse(400, { detalle: "Cuerpo JSON no válido." });
+    return auth.session.commit(bffResponse(400, { detalle: "Cuerpo JSON no válido o demasiado grande." }));
   }
 
-  const parsedBody = vehiclePhotoInput.safeParse(body);
-  if (!parsedBody.success) {
-    return bffResponse(400, { detalle: parsedBody.error.issues[0]?.message ?? "Imagen no válida." });
+  const dataUrl = await normalizeVehiclePhoto(body);
+  if (!dataUrl) {
+    return auth.session.commit(bffResponse(400, { detalle: "Usa una imagen JPG, PNG o WebP válida de hasta 650 KiB." }));
   }
 
-  const auth = await authorizeVehicleOwner(request, parsedId.data.id);
-  if (!auth.allowed) return auth.response;
-
-  await saveVehiclePhoto(parsedId.data.id, parsedBody.data.dataUrl);
-  return auth.session.commit(bffResponse(200, { id: parsedId.data.id, dataUrl: parsedBody.data.dataUrl }));
+  try {
+    await saveVehiclePhoto(vehicleId, dataUrl);
+    return auth.session.commit(bffResponse(200, { id: vehicleId, dataUrl }));
+  } catch {
+    return auth.session.commit(bffResponse(503));
+  }
 }
 
 export async function DELETE(request: NextRequest, { params }: RouteContext<"/api/vehiculos/[id]/foto">) {
@@ -64,9 +85,14 @@ export async function DELETE(request: NextRequest, { params }: RouteContext<"/ap
   const parsedId = routeParams.safeParse(await params);
   if (!parsedId.success) return bffResponse(400);
 
-  const auth = await authorizeVehicleOwner(request, parsedId.data.id);
+  const vehicleId = parsedId.data.id.toLowerCase();
+  const auth = await authorizeVehicleOwner(request, vehicleId);
   if (!auth.allowed) return auth.response;
 
-  await deleteVehiclePhoto(parsedId.data.id);
-  return auth.session.commit(bffResponse(200, { id: parsedId.data.id, removed: true }));
+  try {
+    await deleteVehiclePhoto(vehicleId);
+    return auth.session.commit(bffResponse(200, { id: vehicleId, removed: true }));
+  } catch {
+    return auth.session.commit(bffResponse(503));
+  }
 }
