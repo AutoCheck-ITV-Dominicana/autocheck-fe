@@ -2,13 +2,13 @@ import type { ReactNode } from "react";
 import { Button } from "./controls";
 
 export function LoadingSkeleton({ label = "Cargando…" }: { label?: string }) {
-  return <div role="status" className="space-y-2"><p>{label}</p>
-    <div aria-hidden="true" className="h-9 animate-pulse rounded-control bg-surface-elevated motion-reduce:animate-none" />
+  return <div role="status" className="space-y-2 rounded-panel border border-border-soft bg-surface-elevated p-4"><p className="text-sm text-muted">{label}</p>
+    <div aria-hidden="true" className="h-9 animate-pulse rounded-control bg-surface-soft motion-reduce:animate-none" />
   </div>;
 }
 
 export function EmptyState({ message = "Sin datos" }: { message?: string }) {
-  return <p role="status" className="py-4 text-muted">{message}</p>;
+  return <p role="status" className="rounded-control border border-dashed border-border-soft bg-surface-soft/40 px-4 py-6 text-center text-sm text-muted">{message}</p>;
 }
 
 export function ErrorState({ message, retry }: { message: string; retry?: () => void }) {
@@ -20,8 +20,8 @@ export function ErrorState({ message, retry }: { message: string; retry?: () => 
 export function AlertBanner({ children, variant = "notice" }: { children: ReactNode; variant?: "notice" | "error" }) {
   return <div role={variant === "error" ? "alert" : "status"}
     className={variant === "error"
-      ? "rounded-control border border-status-rejected bg-surface-elevated p-3 text-status-rejected"
-      : "rounded-control border border-brand-accent bg-brand-tint p-4 text-primary"}>{children}</div>;
+      ? "rounded-control border border-status-rejected/30 border-s-4 border-s-status-rejected bg-status-rejected-bg/60 p-3.5 text-sm font-medium text-status-rejected"
+      : "rounded-control border border-border-soft border-s-4 border-s-brand-accent bg-surface-soft p-4 text-sm text-primary"}>{children}</div>;
 }
 
 export function Toast({ message, variant = "notice", onDismiss }: {

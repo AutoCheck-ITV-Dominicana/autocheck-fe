@@ -166,6 +166,7 @@ services:
     environment:
       AUTOCHECK_API_URL: http://postgres:8080
       AUTOCHECK_APP_ORIGIN: https://127.0.0.1:${AUTOCHECK_E2E_FRONTEND_PORT:-3400}
+      DATABASE_URL: postgres://postgres:e2e-only@postgres:5432/autocheck
     depends_on:
       api:
         condition: service_started

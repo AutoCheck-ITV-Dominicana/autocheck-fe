@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { requireRole } from "@/features/identity/guards";
 import { portalError, portalRequest } from "@/features/inspections/backend";
+import { Badge } from "@/components/ui/badge";
 import { AlertBanner } from "@/components/ui/feedback";
 import { PageHeader } from "@/components/ui/layout";
 import { Pager, RecordTable } from "@/components/ui/records";
@@ -16,8 +17,12 @@ export async function CertificateIndex({ search }: { search: Record<string, stri
   if (result?.ok) return <>
     <PageHeader title="Mis certificados" description="Consulta la emisión y descarga los certificados disponibles." />
     <RecordTable title="Certificados de inspección" columns={["Emisión", "Estado", "Acción"]} rows={result.body.items.map(item => ({
-      id: item.id, cells: [dominicanDateTime(item.emisionUtc), item.estado === "EMITIDO" ? "Emitido" : "Pendiente",
-        <Link key="certificate" href={path + "/" + item.id}>Ver certificado</Link>],
+      id: item.id,
+      cells: [
+        dominicanDateTime(item.emisionUtc),
+        <Badge key="est" status={item.estado === "EMITIDO" ? "Aprobado" : "RETENIDO"} />,
+        <Link key="certificate" className="font-semibold hover:underline" href={path + "/" + item.id}>Ver certificado</Link>,
+      ],
     }))} />
     <Pager path={path} page={page} cursor={result.body.siguienteCursor} />
   </>;
@@ -28,8 +33,12 @@ export async function CertificateIndex({ search }: { search: Record<string, stri
     <PageHeader title="Mis certificados" description="Abre una inspección aprobada para consultar o solicitar su certificado." />
     <RecordTable title="Inspecciones aprobadas en esta página" columns={["Cierre", "Resultado", "Acción"]} rows={
       inspections.body.items.filter(item => item.resultado === "Aprobado").map(item => ({
-        id: item.id, cells: [item.cierreUtc ? dominicanDateTime(item.cierreUtc) : "No disponible", "Aprobado",
-          <Link key="certificate" href={"/ciudadano/inspecciones/" + item.id}>Consultar certificado</Link>],
+        id: item.id,
+        cells: [
+          item.cierreUtc ? dominicanDateTime(item.cierreUtc) : "No disponible",
+          <Badge key="res" status="Aprobado" />,
+          <Link key="certificate" className="font-semibold hover:underline" href={"/ciudadano/inspecciones/" + item.id}>Consultar certificado</Link>,
+        ],
       }))} />
     <Pager path={path} page={page} more={inspections.body.items.length === pageSize} />
   </>;

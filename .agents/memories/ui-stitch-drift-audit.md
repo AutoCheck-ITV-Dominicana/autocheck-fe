@@ -51,3 +51,7 @@ HTML `2213695939059046795` y `3709125697231449645`). El alta conserva la progres
 identificación a acceso. El perfil conserva la cédula de solo lectura según el contrato
 HTTP. La edición usa los controles táctiles del catálogo para guardar, volver al perfil
 y editar de nuevo.
+
+## Paridad visual Stitch MCP · 8 de diciembre de 2026
+
+Se consultaron vía Stitch MCP (`get_project`, `list_screens`, `get_screen`, `download_file`) los 43 recursos, sus capturas y sus HTML del proyecto `11913831292782401288`, incorporando los activos de marca (`isotipo.jpg`, `logotipo.jpg`, `imagotipo.jpg` en `public/brand/`), los tokens de superficie y bordes suaves en `src/app/globals.css`, la jerarquía visual de portada, autenticación, portales ciudadano/inspector/administración, flujos de reserva/pago sandbox, verificación QR y centro de soporte, manteniendo idioma español, primitivos accesibles de `src/components/ui/`, `LEG-05`, táctil ≥44×44 px y compatibilidad total con los contratos HTTP y pruebas E2E.

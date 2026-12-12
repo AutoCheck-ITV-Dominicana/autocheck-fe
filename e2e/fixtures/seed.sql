@@ -1,12 +1,40 @@
 BEGIN;
 INSERT INTO autocheck."Center" ("Id", "Name", "Address", "Active")
-VALUES ('10000000-0000-4000-8000-000000000001', 'Centro E2E', 'Santo Domingo', true)
+VALUES
+('10000000-0000-4000-8000-000000000001', 'Centro E2E', 'Santo Domingo', true),
+('10000000-0000-4000-8000-000000000011', 'Santo Domingo Central', 'Av. John F. Kennedy #142, Distrito Nacional, Santo Domingo', true),
+('10000000-0000-4000-8000-000000000012', 'Santo Domingo Este — Megacentro', 'Av. San Vicente de Paúl #88, Santo Domingo Este, Santo Domingo', true),
+('10000000-0000-4000-8000-000000000013', 'Santiago Norte — Estrella Sadhalá', 'Av. Estrella Sadhalá #210, Santiago de los Caballeros, Santiago', true),
+('10000000-0000-4000-8000-000000000014', 'La Romana Este — Circunvalación', 'Autopista del Coral Km 4, La Romana, La Romana', true),
+('10000000-0000-4000-8000-000000000015', 'San Cristóbal Sur — 6 de Noviembre', 'Autopista 6 de Noviembre Km 22, San Cristóbal, San Cristóbal', true),
+('10000000-0000-4000-8000-000000000016', 'Puerto Plata Costa — Luperón', 'Av. Manolo Tavárez Justo #19, San Felipe de Puerto Plata, Puerto Plata', true)
 ON CONFLICT ("Id") DO NOTHING;
 INSERT INTO autocheck."Ramp" ("Id", "CenterId", "Name", "Active")
-VALUES ('10000000-0000-4000-8000-000000000002', '10000000-0000-4000-8000-000000000001', 'Rampa E2E', true)
+VALUES
+('10000000-0000-4000-8000-000000000002', '10000000-0000-4000-8000-000000000001', 'Rampa E2E', true),
+('10000000-0000-4000-8000-000000000021', '10000000-0000-4000-8000-000000000011', 'Rampa Central A', true),
+('10000000-0000-4000-8000-000000000022', '10000000-0000-4000-8000-000000000011', 'Rampa Central B', true),
+('10000000-0000-4000-8000-000000000023', '10000000-0000-4000-8000-000000000012', 'Rampa Este 1', true),
+('10000000-0000-4000-8000-000000000024', '10000000-0000-4000-8000-000000000012', 'Rampa Este 2', true),
+('10000000-0000-4000-8000-000000000025', '10000000-0000-4000-8000-000000000013', 'Rampa Cibao 1', true),
+('10000000-0000-4000-8000-000000000026', '10000000-0000-4000-8000-000000000013', 'Rampa Cibao 2', true),
+('10000000-0000-4000-8000-000000000027', '10000000-0000-4000-8000-000000000014', 'Rampa Romana 1', true),
+('10000000-0000-4000-8000-000000000028', '10000000-0000-4000-8000-000000000015', 'Rampa Sur 1', true),
+('10000000-0000-4000-8000-000000000029', '10000000-0000-4000-8000-000000000015', 'Rampa Sur 2', true),
+('10000000-0000-4000-8000-000000000030', '10000000-0000-4000-8000-000000000016', 'Rampa Costa 1', true)
 ON CONFLICT ("Id") DO NOTHING;
 INSERT INTO autocheck."CenterSchedule" ("CenterId", "Day", "Opens", "Closes")
-SELECT '10000000-0000-4000-8000-000000000001', day, 0, 1440 FROM generate_series(0, 6) AS day
+SELECT c."Id", day, 0, 1440
+FROM (VALUES
+  ('10000000-0000-4000-8000-000000000001'::uuid),
+  ('10000000-0000-4000-8000-000000000011'::uuid),
+  ('10000000-0000-4000-8000-000000000012'::uuid),
+  ('10000000-0000-4000-8000-000000000013'::uuid),
+  ('10000000-0000-4000-8000-000000000014'::uuid),
+  ('10000000-0000-4000-8000-000000000015'::uuid),
+  ('10000000-0000-4000-8000-000000000016'::uuid)
+) AS c("Id")
+CROSS JOIN generate_series(0, 6) AS day
 ON CONFLICT ("CenterId", "Day") DO NOTHING;
 
 -- The CI checkout has account revisions; older local API checkouts do not.

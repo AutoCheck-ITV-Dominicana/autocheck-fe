@@ -126,11 +126,18 @@ createServer(keys, async (request, response) => {
 const web = createServer(keys, frontendProxy("frontend", 3400));
 web.on("upgrade", (request, socket, head) => {
   const url = new URL(request.url, "https://providers");
-  if (url.pathname !== "/realtime/v1/websocket") return socket.destroy();
-  const upstream = httpRequest({
-    hostname: realtimeHost, port: 4000, path: "/socket/websocket" + url.search,
-    headers: { ...request.headers, host: realtimeHost },
-  });
+  const isRealtime = url.pathname === "/realtime/v1/websocket";
+  const isNextHmr = url.pathname.startsWith("/_next/");
+  if (!isRealtime && !isNextHmr) return socket.destroy();
+  const upstream = isRealtime
+    ? httpRequest({
+        hostname: realtimeHost, port: 4000, path: "/socket/websocket" + url.search,
+        headers: { ...request.headers, host: realtimeHost },
+      })
+    : httpRequest({
+        hostname: "frontend", port: 3400, path: request.url,
+        headers: { ...request.headers, host: request.headers.host || "127.0.0.1:3400" },
+      });
   upstream.on("upgrade", (response, connection, buffered) => {
     socket.write("HTTP/1.1 101 Switching Protocols\r\n");
     for (const [name, value] of Object.entries(response.headers)) socket.write(name + ": " + value + "\r\n");

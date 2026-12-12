@@ -1,5 +1,7 @@
 import Link from "next/link";
+import { ArrowLeft, CalendarCheck, CarFront, Search, UserCheck } from "lucide-react";
 import { ActionForm } from "@/components/ui/action-form";
+import { Badge } from "@/components/ui/badge";
 import { ActionLink, Button, Checkbox, Input, LabeledControl, Select } from "@/components/ui/controls";
 import { AlertBanner, EmptyState } from "@/components/ui/feedback";
 import { Card, PageHeader } from "@/components/ui/layout";
@@ -21,10 +23,10 @@ function UserEditor({ user, centers, scope, permissions, allowedRoles }: {
 }) {
   return <ActionForm action={updateAccess.bind(null, user.id, user.version)} submit="Guardar acceso">
     <div className="grid gap-4 sm:grid-cols-2">
-      <label className="space-y-1"><span>Rol</span><Select name="rol" defaultValue={user.rol}>
+      <label className="grid gap-1.5 text-sm font-medium"><span className="text-xs font-semibold text-muted">Rol</span><Select name="rol" defaultValue={user.rol}>
         {allowedRoles.filter(role => !scope || role !== "Administrador").map(role => <option key={role}>{role}</option>)}
       </Select></label>
-      <label className="space-y-1"><span>Centro</span><Select name="centroId" defaultValue={scope ?? user.centroId ?? ""}>
+      <label className="grid gap-1.5 text-sm font-medium"><span className="text-xs font-semibold text-muted">Centro</span><Select name="centroId" defaultValue={scope ?? user.centroId ?? ""}>
         {!scope && <option value="">Sin centro</option>}
         {user.centroId && !centers.some(center => center.id === user.centroId) && (
           <option value={user.centroId}>Centro actual</option>
@@ -32,8 +34,8 @@ function UserEditor({ user, centers, scope, permissions, allowedRoles }: {
         {centers.filter(center => !scope || center.id === scope).map(center => <option key={center.id} value={center.id}>{center.nombre}</option>)}
       </Select></label>
     </div>
-    {!scope && <fieldset className="rounded-control bg-brand-tint/30 p-3">
-      <legend className="font-semibold">Permisos del administrador</legend>
+    {!scope && <fieldset className="rounded-control border border-border-soft bg-surface-soft/40 p-3.5">
+      <legend className="px-1 text-xs font-semibold text-primary">Permisos del administrador</legend>
       {permissions.map(perm => <Checkbox key={perm} name="permiso" value={perm} defaultChecked={user.permisos.includes(perm)} label={perm} />)}
     </fieldset>}
     <Checkbox name="activo" label="Cuenta activa" defaultChecked={user.activo} />
@@ -54,22 +56,22 @@ export async function Users({ search }: { search: Search }) {
   return <>
     <PageHeader title="Usuarios y roles" description="Administra el acceso y el alcance de las cuentas de AutoCheck." />
     {search.guardado === "1" && <AlertBanner>Acceso actualizado.</AlertBanner>}
-    <Card><form action="/admin/usuarios" className="flex flex-wrap items-end gap-4">
-      <label><span>Filtrar por rol</span><Select name="rol" defaultValue={role ?? ""}><option value="">Todos</option>{roles.map(value => <option key={value}>{value}</option>)}</Select></label>
-      <label><span>Estado</span><Select name="activo" defaultValue={active === undefined ? "" : String(active)}>
+    <Card><form action="/admin/usuarios" className="grid items-end gap-4 sm:grid-cols-3">
+      <label className="grid gap-1.5 text-sm font-medium"><span className="text-xs font-semibold text-muted">Filtrar por rol</span><Select name="rol" defaultValue={role ?? ""}><option value="">Todos</option>{roles.map(value => <option key={value}>{value}</option>)}</Select></label>
+      <label className="grid gap-1.5 text-sm font-medium"><span className="text-xs font-semibold text-muted">Estado</span><Select name="activo" defaultValue={active === undefined ? "" : String(active)}>
         <option value="">Todos</option><option value="true">Activa</option><option value="false">Inactiva</option>
       </Select></label>
-      <Button type="submit">Filtrar</Button>
+      <Button type="submit" size="touch">Filtrar</Button>
     </form></Card>
     {users?.ok ? <>
       {users.body.items.length ? <div className="space-y-3">{users.body.items.map(user => <Card key={user.id} className="p-4">
         <details>
-          <summary className="cursor-pointer"><span className="font-semibold">{user.nombre}</span> · {user.rol} · {user.activo ? "Activa" : "Inactiva"}</summary>
+          <summary className="cursor-pointer"><span className="font-semibold text-primary">{user.nombre}</span> · {user.rol} · {user.activo ? "Activa" : "Inactiva"}</summary>
           <div className="space-y-3 pt-3">
             <p className="wrap-anywhere text-sm text-muted">{user.correo}</p>
-            <p className="text-sm">Cédula: {user.cedula ?? "Sin registrar"}</p>
-            <Link className="underline" href={"/admin/usuarios/" + user.id}>Ver acceso detallado</Link>
-            {user.id === admin.id ? <p>Otro administrador puede gestionar tu acceso.</p> : <UserEditor user={user}
+            <p className="text-sm font-medium">Cédula: {user.cedula ?? "Sin registrar"}</p>
+            <Link className="text-sm font-semibold underline" href={"/admin/usuarios/" + user.id}>Ver acceso detallado</Link>
+            {user.id === admin.id ? <p className="text-sm text-muted">Otro administrador puede gestionar tu acceso.</p> : <UserEditor user={user}
               centers={centers?.ok ? centers.body.items : []} scope={admin.centroId}
               permissions={permissionCatalog?.ok ? permissionCatalog.body.items.map(item => item.codigo) : fixedPermissions}
               allowedRoles={roleCatalog?.ok ? roleCatalog.body.items.map(item => item.codigo) : roles} />}
@@ -97,12 +99,20 @@ export async function Assignments({ search }: { search: Search }) {
       {appointments.body.items.length ? <div className="grid items-start gap-4 lg:grid-cols-2">
         {appointments.body.items.map(cita => {
           const options = inspectors?.ok ? inspectors.body.items.filter(person => person.centroId === cita.centroId) : [];
-          return <Card key={cita.id} className="space-y-3">
-            <h2 className="text-lg font-semibold">{dominicanDateTime(cita.inicioUtc)}</h2>
-            <p className="text-sm text-muted">Referencia {cita.id}</p>
-            <p>{cita.inspectorId ? "Inspector asignado" : "Pendiente de asignación"}</p>
+          return <Card key={cita.id} className="space-y-3 border-s-4 border-s-brand-primary">
+            <div className="flex items-center justify-between gap-2">
+              <h2 className="flex items-center gap-2 text-lg font-bold text-primary">
+                <CalendarCheck className="size-4 text-brand-primary" aria-hidden /> {dominicanDateTime(cita.inicioUtc)}
+              </h2>
+              <Badge status={cita.inspectorId ? "Activo" : "RETENIDO"} />
+            </div>
+            <p className="font-mono text-xs text-muted">Referencia {cita.id}</p>
+            <p className="flex items-center gap-1.5 text-sm font-medium text-primary">
+              <UserCheck className="size-4 text-brand-accent" aria-hidden />
+              {cita.inspectorId ? "Inspector asignado" : "Pendiente de asignación"}
+            </p>
             <ActionForm action={assignInspector.bind(null, cita.id)} submit="Asignar inspector">
-              <label className="block space-y-1"><span>{options.length ? "Inspector" : "Identificador del inspector"}</span>
+              <label className="block space-y-1"><span className="text-xs font-semibold text-muted">{options.length ? "Inspector" : "Identificador del inspector"}</span>
                 {options.length ? <Select name="inspectorId" defaultValue={options.some(item => item.id === cita.inspectorId) ? cita.inspectorId! : ""} required>
                   <option value="">Selecciona un inspector</option>{options.map(item => <option value={item.id} key={item.id}>{item.nombre}</option>)}
                 </Select> : <Input name="inspectorId" defaultValue={cita.inspectorId ?? ""} required maxLength={36} />}
@@ -126,24 +136,35 @@ export async function VehicleLookup({ search, role }: { search: Search; role: "A
   const history = result?.ok && id ? await portalRequest("GET /api/vehiculos/{id}/historial", { params: { id }, query: { tamano: pageSize } }) : null;
   return <>
     <PageHeader title="Buscar vehículo" description="Consulta vehículos vinculados a citas dentro de tu alcance." />
-    <Card><form action={role === "Administrador" ? "/admin/vehiculos" : "/inspector/vehiculos"} className="flex flex-wrap items-end gap-4">
+    <Card><form action={role === "Administrador" ? "/admin/vehiculos" : "/inspector/vehiculos"} className="grid items-end gap-4 sm:grid-cols-3">
       <LabeledControl label="Buscar por"><Select name="tipo" defaultValue={byAppointment ? "cita" : "vehiculo"}>
         <option value="vehiculo">ID de vehículo</option><option value="cita">Referencia de cita</option>
       </Select></LabeledControl>
-      <LabeledControl label="Identificador"><Input name="referencia" defaultValue={ref.success ? ref.data : ""} maxLength={36} required /></LabeledControl>
-      <Button type="submit">Buscar vehículo</Button>
+      <LabeledControl label="Identificador"><Input name="referencia" defaultValue={ref.success ? ref.data : ""} maxLength={36} required placeholder="UUID del vehículo o cita…" /></LabeledControl>
+      <Button type="submit" size="touch"><Search className="size-4" aria-hidden /> Buscar vehículo</Button>
     </form></Card>
     {search.referencia && !ref.success && <AlertBanner variant="error">Introduce un identificador UUID válido.</AlertBanner>}
     {(appointment && !appointment.ok || id && !result?.ok) && <AlertBanner variant="error">{portalError(appointment && !appointment.ok ? appointment : result?.ok ? null : result)}</AlertBanner>}
-    {result?.ok && <Card className="space-y-3">
-      <h2 className="text-xl font-semibold">{result.body.matricula}</h2>
-      <p>VIN {result.body.vin} · Año {result.body.anio}</p>
+    {result?.ok && <Card className="flex flex-wrap items-center justify-between gap-4">
+      <div className="flex items-center gap-4">
+        <span className="grid size-12 place-items-center rounded-control bg-surface-soft text-brand-primary"><CarFront className="size-6" aria-hidden /></span>
+        <div>
+          <h2 className="text-xl font-bold text-primary">{result.body.matricula}</h2>
+          <p className="text-sm text-muted">VIN {result.body.vin} · Año {result.body.anio}</p>
+        </div>
+      </div>
+      <Badge status={result.body.archivadoUtc ? "Inactivo" : "Activo"} />
     </Card>}
     {history?.ok && <RecordTable title="Historial autorizado" columns={["Cierre", "Resultado", "Reglas", "Detalle"]} rows={history.body.items.map(entry => ({
-      id: entry.id, cells: [entry.cierreUtc ? dominicanDateTime(entry.cierreUtc) : "No disponible", entry.resultado ?? "No disponible", entry.versionReglas,
-        role === "Inspector" ? <Link key="link" href={"/inspector/inspecciones/" + entry.id}>Ver inspección</Link> : entry.id],
+      id: entry.id,
+      cells: [
+        entry.cierreUtc ? dominicanDateTime(entry.cierreUtc) : "No disponible",
+        entry.resultado ? <Badge key="res" status={entry.resultado} /> : "No disponible",
+        entry.versionReglas,
+        role === "Inspector" ? <Link key="link" className="font-semibold hover:underline" href={"/inspector/inspecciones/" + entry.id}>Ver inspección</Link> : <span key="id" className="font-mono text-xs">{entry.id}</span>,
+      ],
     }))} />}
     {history && !history.ok && <AlertBanner variant="error">{portalError(history)}</AlertBanner>}
-    <ActionLink secondary href={role === "Administrador" ? "/admin" : "/inspector"}>Volver al panel</ActionLink>
+    <ActionLink secondary href={role === "Administrador" ? "/admin" : "/inspector"}><ArrowLeft className="size-4" aria-hidden /> Volver al panel</ActionLink>
   </>;
 }
