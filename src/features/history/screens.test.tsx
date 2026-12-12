@@ -29,6 +29,14 @@ function route(query: Record<string, string> = {}) {
 describe("historial y resultado ciudadano", () => {
   beforeEach(() => request.mockReset());
 
+  it("muestra un aviso cuando la API devuelve la ficha del vehículo en lugar del historial", async () => {
+    request.mockResolvedValue({ ok: true, body: { id, matricula: "PRUEBA-123" } });
+    render(await VehicleHistory(route()));
+
+    expect(screen.getByRole("alert")).toHaveTextContent("No se pudo cargar el historial de inspecciones.");
+    expect(screen.queryByText("No hay inspecciones cerradas para este filtro.")).not.toBeInTheDocument();
+  });
+
   it("conserva el filtro y avanza una página de 20 registros de una API sin metadatos", async () => {
     request.mockResolvedValue({ ok: true, body: { items: entries } });
     render(await VehicleHistory(route({ resultado: "Aprobado" })));

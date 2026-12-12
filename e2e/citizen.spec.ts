@@ -58,6 +58,149 @@ test("IH-01 cierra el menú móvil al seleccionar la acción Nueva cita", async 
   await expect(menu).toHaveAttribute("aria-expanded", "false");
 });
 
+test("CU-05 el inspector asignado abre, registra y cierra la inspección de demostración", async ({ page, request }) => {
+  test.skip(fullStack, "Verifica la cuenta y las operaciones de la API simulada.");
+  test.setTimeout(60_000);
+  await login(page);
+  await page.getByRole("main").getByRole("link", { name: "Agendar inspección" }).click();
+  await page.getByRole("link", { name: "Registrar vehículo para agendar" }).click();
+  const plate = await createVehicle(page);
+  await selectSlot(page);
+  await page.getByRole("button", { name: "Simular pago" }).click();
+  await page.getByRole("link", { name: "Ver cita" }).click();
+  await expect(page.getByRole("heading", { name: "Detalle de la cita" })).toBeVisible();
+  const id = new URL(page.url()).pathname.split("/").at(-1);
+  const appointmentEndpoint = endpoint(`/api/citas/${id}`);
+
+  const fixtureAccount = (account: string) => ({ correo: `${account}@example.invalid`, contrasena: "Fixture123" });
+  const limitedSession = await request.post(endpoint("/api/auth/login"), { data: fixtureAccount("limited-c") });
+  expect(limitedSession.status()).toBe(200);
+  const { accessToken } = await limitedSession.json();
+  expect((await request.put(`${appointmentEndpoint}/inspector`, {
+    headers: { Authorization: `Bearer ${accessToken}` }, data: { inspectorId: randomUUID() },
+  })).status()).toBe(403);
+
+  await page.getByRole("button", { name: "Cerrar sesión" }).click();
+  await expect(page).toHaveURL("/login");
+  await loginPage(page, fixtureAccount("admin"));
+  await page.getByRole("main").getByRole("link", { name: "Asignar citas", exact: true }).click();
+  const card = page.getByRole("main").getByText(`Referencia ${id}`, { exact: true }).locator("..");
+  await card.getByRole("combobox", { name: "Inspector", exact: true }).selectOption({ label: "Inspector de demostración" });
+  await card.getByRole("button", { name: "Asignar inspector" }).click();
+  await expect(card.getByText("Inspector asignado: Inspector de demostración", { exact: true })).toBeVisible();
+
+  await page.getByRole("button", { name: "Cerrar sesión" }).click();
+  await expect(page).toHaveURL("/login");
+  await loginPage(page, fixtureAccount("inspector"));
+  const assigned = page.getByRole("listitem").filter({ hasText: `Cita ${id}` });
+  await assigned.getByRole("link", { name: "Consultar vehículo" }).click();
+  await expect(page.getByRole("heading", { name: plate, exact: true })).toBeVisible();
+
+  const startsPath = endpoint("/api/inspecciones");
+  const startHeaders = { "Idempotency-Key": `inspection-start:${id}` };
+  expect((await request.post(startsPath, {
+    headers: { ...startHeaders, Authorization: `Bearer ${accessToken}` }, data: { citaId: id },
+  })).status()).toBe(403);
+  await page.goto("/inspector");
+  await assigned.getByRole("button", { name: "Iniciar inspección" }).click();
+  await expect(page.getByRole("heading", { name: "Detalle de inspección" })).toBeVisible();
+  const inspectionId = new URL(page.url()).pathname.split("/").at(-1);
+  await page.getByRole("checkbox", { name: /matrícula y el VIN/ }).check();
+  await page.getByRole("button", { name: "Continuar al registro" }).click();
+  await expect(page.getByRole("button", { name: "Agregar defecto" })).toBeVisible();
+
+  const inspectorSession = await request.post(endpoint("/api/auth/login"), { data: fixtureAccount("inspector") });
+  expect(inspectorSession.status()).toBe(200);
+  const inspectorToken = (await inspectorSession.json()).accessToken;
+  const replay = await request.post(startsPath, {
+    headers: { ...startHeaders, Authorization: `Bearer ${inspectorToken}` }, data: { citaId: id },
+  });
+  expect(replay.status()).toBe(201);
+  expect(replay.headers().location).toBe(`/api/inspecciones/${inspectionId}`);
+  expect(await replay.json()).toMatchObject({ id: inspectionId, estado: "ABIERTA" });
+
+  const inspectionPath = `${startsPath}/${inspectionId}`;
+  const inspectorHeaders = { Authorization: `Bearer ${inspectorToken}` };
+  const closePath = `${inspectionPath}/cierre`;
+  const firstClose = await request.post(closePath, {
+    headers: { ...inspectorHeaders, "Idempotency-Key": `inspection-close:${inspectionId}:0` }, data: { versionEsperada: 0 },
+  });
+  expect(firstClose.status()).toBe(400);
+  await page.getByRole("button", { name: "Agregar defecto" }).click();
+  await page.getByRole("combobox", { name: "Categoría", exact: true }).selectOption({ index: 1 });
+  await page.getByRole("combobox", { name: "Subcategoría", exact: true }).selectOption({ index: 1 });
+  await page.getByLabel("Cantidad", { exact: true }).fill("2");
+  await page.getByLabel("Descripción", { exact: true }).fill("Defecto leve de demostración");
+  await page.getByRole("button", { name: "Guardar registro" }).click();
+  await expect(page.getByText("Registro guardado.", { exact: true })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Cerrar inspección" })).toBeEnabled();
+
+  expect((await request.put(`${inspectionPath}/registro`, {
+    headers: { Authorization: `Bearer ${accessToken}` }, data: { versionEsperada: 1, defectos: [] },
+  })).status()).toBe(403);
+  const stale = await request.put(`${inspectionPath}/registro`, {
+    headers: inspectorHeaders, data: { versionEsperada: 0, defectos: [] },
+  });
+  expect(stale.status()).toBe(409);
+  expect(await stale.json()).toMatchObject({ codigo: "VERSION_DESACTUALIZADA" });
+  const saved = await request.get(inspectionPath, { headers: inspectorHeaders });
+  expect(saved.status()).toBe(200);
+  const registeredInspection = await saved.json();
+  expect(registeredInspection).toMatchObject({ version: 1, l: 2, md: 0, g: 0,
+    defectos: [{ descripcion: "Defecto leve de demostración", severidad: "Leve", cantidad: 2 }],
+  });
+
+  await page.getByRole("link", { name: "Volver a inspecciones" }).click();
+  await expect(assigned).toHaveCount(0);
+  await page.getByRole("link", { name: "Abiertas", exact: true }).click();
+  await page.getByRole("link", { name: "Continuar inspección" }).click();
+  await expect(page).toHaveURL(`/inspector/inspecciones/${inspectionId}`);
+  await page.reload();
+  await page.getByRole("checkbox", { name: /matrícula y el VIN/ }).check();
+  await page.getByRole("button", { name: "Continuar al registro" }).click();
+  await expect(page.getByLabel("Descripción", { exact: true })).toHaveValue("Defecto leve de demostración");
+
+  const outsiderSession = await request.post(endpoint("/api/auth/login"), { data: fixtureAccount("inspector-ajeno") });
+  expect(outsiderSession.status()).toBe(200);
+  const outsiderHeaders = { Authorization: `Bearer ${(await outsiderSession.json()).accessToken}` };
+  const closeKey = `inspection-close:${inspectionId}:1`;
+  const closeRequest = { headers: { ...inspectorHeaders, "Idempotency-Key": closeKey }, data: { versionEsperada: 1 } };
+  const outsiderList = await request.get(startsPath, { headers: outsiderHeaders });
+  expect(outsiderList.status()).toBe(200);
+  expect(await outsiderList.json()).toEqual({ items: [] });
+  expect((await request.get(inspectionPath, { headers: outsiderHeaders })).status()).toBe(403);
+  expect((await request.put(`${inspectionPath}/registro`, {
+    headers: outsiderHeaders, data: { versionEsperada: 1, defectos: [] },
+  })).status()).toBe(403);
+  expect((await request.post(closePath, {
+    ...closeRequest, headers: { ...outsiderHeaders, "Idempotency-Key": closeKey },
+  })).status()).toBe(403);
+
+  await page.getByRole("button", { name: "Cerrar inspección" }).click();
+  await page.getByRole("button", { name: "Confirmar cierre" }).click();
+  await expect(page.getByRole("heading", { name: "Decisión final: Aprobado" })).toBeVisible();
+  const closeReplay = await request.post(closePath, closeRequest);
+  expect(closeReplay.status()).toBe(200);
+  expect(await closeReplay.json()).toMatchObject({ id: inspectionId, version: 2, estado: "CERRADA", resultado: "Aprobado" });
+  const closedEdit = await request.put(`${inspectionPath}/registro`, {
+    headers: inspectorHeaders, data: { versionEsperada: 2, defectos: [] },
+  });
+  expect(closedEdit.status()).toBe(409);
+  expect(await closedEdit.json()).toMatchObject({ codigo: "INSPECCION_CERRADA" });
+  const completed = await request.get(appointmentEndpoint, { headers: inspectorHeaders });
+  expect(completed.status()).toBe(200);
+  expect(await completed.json()).toMatchObject({ estado: "COMPLETADA" });
+  const history = await request.get(endpoint(`/api/vehiculos/${registeredInspection.vehiculoId}/historial`), { headers: inspectorHeaders });
+  expect(history.status()).toBe(200);
+  expect(await history.json()).toMatchObject({ items: [{ id: inspectionId, resultado: "Aprobado" }] });
+
+  await page.getByRole("link", { name: "Finalizar y volver al tablero" }).click();
+  await page.getByRole("link", { name: "Cerradas", exact: true }).click();
+  await page.getByRole("link", { name: "Ver resultado" }).click();
+  await expect(page.getByRole("heading", { name: "Detalle de inspección" })).toBeVisible();
+  await expect(page.getByText("Defecto leve de demostración · Leve · 2", { exact: true })).toBeVisible();
+});
+
 test("PA-03/04/12a crea vehículo, reserva, confirma el pago y cancela la cita", async ({ page, browser, request }, info) => {
   await login(page);
   await page.getByRole("link", { name: "Mis vehículos" }).click();
@@ -253,4 +396,16 @@ test("edita el perfil y actualiza y archiva un vehículo propio", async ({ page 
   await page.getByRole("button", { name: "Confirmar archivo" }).click();
   await expect(page.getByRole("heading", { name: "Mis vehículos" })).toBeVisible();
   await expect(page.getByRole("row").filter({ hasText: plate })).toHaveCount(0);
+});
+
+test("PA-10 abre el historial de un vehículo propio sin inspecciones", async ({ page }, info) => {
+  test.skip(info.project.name !== "desktop-chromium", "El historial vacío se verifica una vez por entorno.");
+  await login(page);
+  await page.goto("/ciudadano/vehiculos/nuevo");
+  const plate = await createVehicle(page);
+  await expect(page.getByRole("heading", { name: plate, exact: true })).toBeVisible();
+  await page.getByRole("navigation", { name: "Portal" }).getByRole("link", { name: "Historial de inspecciones" }).click();
+  await page.getByRole("main").getByRole("link", { name: plate, exact: true }).click();
+  await expect(page.getByRole("heading", { name: "Inspecciones del vehículo" })).toBeVisible();
+  await expect(page.getByText("No hay inspecciones cerradas para este filtro.")).toBeVisible();
 });

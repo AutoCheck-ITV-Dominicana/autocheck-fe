@@ -67,3 +67,9 @@ Se consultó el proyecto Stitch `11913831292782401288` y se cotejaron los HTML d
 | Inspector y administración | `452cdaa8bf5c44028afc1ac45d682c1c` / `14566090539212972075`; `93d0019fe55045eaa9d20eaa729e9e95` / `16040138879154775697`; `dd1dba05e503435da645d879513badd2` / `7421688765282220352` | Se preservan los estados de negocio y se muestra «Sin datos» para un balance semanal incompleto. `e2e/section-c.spec.ts` mide el shell, el foco y los objetivos táctiles con la API simulada. |
 
 El contraste de los límites de formulario y la distinción entre datos reales y ejemplos guían las adaptaciones de la maqueta. La carga externa del iframe y su política `frame-src` se comprueban en staging.
+
+## Asignación de citas · 12 de diciembre de 2026
+
+`src/features/admin/oversight.tsx` ubica la acción Asignar citas en el encabezado del panel administrativo, siguiendo la jerarquía del panel nacional `dd1dba05e503435da645d879513badd2` (HTML `7421688765282220352`) documentada en el inventario. `src/features/admin/workspace.tsx` conserva las tarjetas y los controles compartidos y carga las páginas del listado de inspectores antes de presentar los del centro de la cita. La referencia se tomó del inventario versionado. El proyecto Stitch en vivo no estuvo disponible desde este entorno.
+
+`e2e/administration-portal.spec.ts` verificó en Chromium de escritorio el acceso desde el encabezado, la selección y la confirmación con la API .NET fijada en CI, y la consulta del vehículo por el inspector asignado.

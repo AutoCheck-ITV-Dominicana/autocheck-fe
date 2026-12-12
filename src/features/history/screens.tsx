@@ -116,7 +116,7 @@ export async function VehicleHistory({ params, searchParams }: PageProps<"/ciuda
     params: { id },
     query: { cursor: marker, estado: "CERRADA", resultado: filter, ...(marker ? {} : { pagina: page }), tamano: pageSize },
   });
-  const history = response?.ok ? response.body : null;
+  const history = response?.ok && Array.isArray(response.body?.items) ? response.body : null;
   // Older backend branches return only items and ignore the result filter.
   const paginatedByOffset = history !== null && !Object.hasOwn(history, "siguienteCursor");
   const inspections = history?.items.filter((item) => !filter || item.resultado === filter) ?? [];
@@ -154,7 +154,9 @@ export async function VehicleHistory({ params, searchParams }: PageProps<"/ciuda
             Siguiente página
           </Link>}
       </nav>
-    </> : <AlertBanner variant="error">{portalError(response?.ok ? null : response)}</AlertBanner>}
+    </> : <AlertBanner variant="error">{response?.ok
+      ? "No se pudo cargar el historial de inspecciones. Inténtalo de nuevo."
+      : portalError(response)}</AlertBanner>}
   </>;
 }
 

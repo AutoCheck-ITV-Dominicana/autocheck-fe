@@ -6,16 +6,32 @@ const ids = {
   brand: "20000000-0000-4000-8000-000000000001",
   model: "20000000-0000-4000-8000-000000000002",
   color: "20000000-0000-4000-8000-000000000003",
+  defectCategory: "20000000-0000-4000-8000-000000000004",
+  defectSubcategory: "20000000-0000-4000-8000-000000000005",
 };
 const center = { id: ids.center, nombre: "Centro ciudadano E2E", direccion: "Santo Domingo", activo: true };
+const fixtureInspector = {
+  id: "10000000-0000-4000-8000-000000000003", correo: "inspector@example.invalid",
+  nombre: "Inspector de demostración", celular: "", rol: "Inspector", permisos: [],
+  centroId: center.id, activo: true, version: 1, archivadoUtc: null, cedula: null,
+};
+export const fixtureInspectors = [fixtureInspector, {
+  ...fixtureInspector, id: "10000000-0000-4000-8000-000000000004",
+  correo: "inspector-ajeno@example.invalid", nombre: "Segundo inspector de demostración",
+}];
 const catalogs = {
   marcas: [{ id: ids.brand, nombre: "Marca E2E", padreId: null }],
   modelos: [{ id: ids.model, nombre: "Modelo E2E", padreId: ids.brand }],
   colores: [{ id: ids.color, nombre: "Color E2E", padreId: null }],
+  "defectos-categorias-v1": [{ id: ids.defectCategory, nombre: "FRENOS", padreId: null }],
+  "defectos-subcategorias-v1": [{ id: ids.defectSubcategory, nombre: "FRENO_SERVICIO", padreId: ids.defectCategory }],
 };
 const vehicles = new Map();
 const attempts = new Map();
 const appointments = new Map();
+const inspections = new Map();
+const inspectionStarts = new Map();
+const inspectionClosures = new Map();
 const keys = new Map();
 let scenario = "APROBADO";
 
@@ -23,6 +39,9 @@ export function resetCitizen(next) {
   vehicles.clear();
   attempts.clear();
   appointments.clear();
+  inspections.clear();
+  inspectionStarts.clear();
+  inspectionClosures.clear();
   keys.clear();
   scenario = next ?? "APROBADO";
 }
@@ -35,20 +54,179 @@ export function setCitizenOutcome(id, estado) {
 const ok = (body, status = 200) => ({ status, body });
 const fail = (status, codigo) => ({ status, codigo });
 const notFound = () => fail(404, "RECURSO_NO_ENCONTRADO");
+const severityCounts = { Leve: "l", Mediano: "md", Grave: "g" };
+
+function idempotencyKey(request, user) {
+  const key = request.headers["idempotency-key"];
+  return typeof key === "string" && key.trim() && key.length <= 128 ? `${user.id}:${key}` : null;
+}
+
+function validDefect(defect) {
+  if (!defect || typeof defect.descripcion !== "string" || !defect.descripcion.trim() || defect.descripcion.length > 300
+    || !Object.hasOwn(severityCounts, defect.severidad) || !Number.isInteger(defect.cantidad)
+    || defect.cantidad < 1 || defect.cantidad > 100) return false;
+  const category = catalogs["defectos-categorias-v1"].find((item) => item.nombre === defect.categoria);
+  return Boolean(category && catalogs["defectos-subcategorias-v1"]
+    .some((item) => item.padreId === category.id && item.nombre === defect.subcategoria));
+}
+
+function paginate(items, query) {
+  const size = Number(query.get("tamano") ?? 20);
+  const offset = (Number(query.get("pagina") ?? 1) - 1) * size;
+  return { items: items.slice(offset, offset + size) };
+}
 
 export async function sectionA(request, url, user, readJson) {
-  if (user.rol !== "Ciudadano") return undefined;
   const [, , resource, id, extra] = url.pathname.split("/");
   const method = request.method;
   const own = (entry) => entry?.actor === user.id;
   const paged = (items) => ({ items: url.searchParams.get("pagina") > 1 ? [] : items });
+  const denied = () => fail(403, "ACCESO_DENEGADO");
+  const assigned = (appointment) => user.rol === "Inspector" && user.activo && !user.archivadoUtc
+    && user.centroId === appointment.centroId && user.id === appointment.inspectorId;
+  const inScope = (appointment) => own(appointment)
+    || (user.rol === "Administrador" && (!user.centroId || user.centroId === appointment.centroId))
+    || assigned(appointment);
+  const canReadInspection = ({ appointment }) => inScope(appointment)
+    && (user.rol !== "Administrador" || user.permisos.includes("auditoria.consultar"));
+
+  if (resource === "citas" && method === "GET" && !extra) {
+    if (id) {
+      const appointment = appointments.get(id);
+      return appointment && inScope(appointment) ? ok(appointment) : notFound();
+    }
+    const status = url.searchParams.get("estado");
+    const items = [...appointments.values()].filter((item) => inScope(item) && (!status || item.estado === status))
+      .sort((a, b) => b.inicioUtc.localeCompare(a.inicioUtc) || a.id.localeCompare(b.id));
+    return ok(paginate(items, url.searchParams));
+  }
+  if (resource === "citas" && method === "PUT" && extra === "inspector") {
+    if (user.rol !== "Administrador" || !user.permisos.includes("centros.gestionar")) return denied();
+    const { inspectorId } = await readJson(request);
+    const appointment = appointments.get(id);
+    if (!appointment) return notFound();
+    if (!inScope(appointment)) return denied();
+    if (appointment.estado !== "CONFIRMADA") return fail(409, "CITA_INICIADA");
+    const inspector = fixtureInspectors.find((person) => person.id === inspectorId);
+    if (!inspector || inspector.rol !== "Inspector" || !inspector.activo || inspector.archivadoUtc
+      || inspector.centroId !== appointment.centroId) {
+      return fail(400, "SOLICITUD_INVALIDA");
+    }
+    appointment.inspectorId = inspectorId;
+    return ok(appointment);
+  }
+  if (resource === "inspecciones" && method === "POST" && !id) {
+    if (user.rol !== "Inspector" || !user.activo) return denied();
+    const { citaId } = await readJson(request);
+    const appointment = appointments.get(citaId);
+    if (!appointment) return notFound();
+    const vehicle = vehicles.get(appointment.vehiculoId);
+    if (!assigned(appointment) || !vehicle || vehicle.archivadoUtc) return denied();
+    const startKey = idempotencyKey(request, user);
+    if (!startKey) return fail(400, "SOLICITUD_INVALIDA");
+    const previous = inspectionStarts.get(startKey);
+    if (previous) return previous.citaId === citaId ? previous.reply : fail(409, "IDEMPOTENCIA_CONFLICTO");
+    if (appointment.estado !== "CONFIRMADA") return fail(409, "CITA_NO_CONFIRMADA");
+
+    const { vehiculoId, centroId, rampaId, inspectorId, inspeccionAnteriorId } = appointment;
+    const inspection = {
+      id: randomUUID(), vehiculoId, centroId, rampaId, inspectorId, inspeccionAnteriorId: inspeccionAnteriorId ?? null,
+      estado: "ABIERTA", inicioUtc: new Date().toISOString(), cierreUtc: null, resultado: null,
+      versionReglas: "inicial", version: 0, defectos: null, m: 3, l: 0, md: 0, g: 0,
+    };
+    const reply = { ...ok(inspection, 201), location: `/api/inspecciones/${inspection.id}` };
+    appointment.estado = "EN_INSPECCION";
+    inspections.set(inspection.id, { inspection, appointment });
+    inspectionStarts.set(startKey, { citaId, reply });
+    return reply;
+  }
+  const registration = method === "PUT" && extra === "registro";
+  const closing = method === "POST" && extra === "cierre";
+  if (resource === "inspecciones" && (registration || closing)) {
+    const entry = inspections.get(id);
+    if (!entry) return notFound();
+    if (!assigned(entry.appointment)) return denied();
+    const { versionEsperada, defectos } = await readJson(request);
+    if (!Number.isSafeInteger(versionEsperada) || versionEsperada < 0) return fail(400, "SOLICITUD_INVALIDA");
+    const closeKey = closing ? idempotencyKey(request, user) : null;
+    if (closing && !closeKey) return fail(400, "SOLICITUD_INVALIDA");
+    const previous = inspectionClosures.get(closeKey);
+    if (previous) return previous.id === id && previous.versionEsperada === versionEsperada
+      ? ok(previous.inspection) : fail(409, "IDEMPOTENCIA_CONFLICTO");
+    const { inspection } = entry;
+    if (inspection.estado !== "ABIERTA") return fail(409, "INSPECCION_CERRADA");
+    if (inspection.version !== versionEsperada) return fail(409, "VERSION_DESACTUALIZADA");
+    const record = registration ? defectos : inspection.defectos;
+    if (!Array.isArray(record) || record.length > 100 || !record.every(validDefect)) return fail(400, "SOLICITUD_INVALIDA");
+    const counts = { l: 0, md: 0, g: 0 };
+    for (const defect of record) counts[severityCounts[defect.severidad]] += defect.cantidad;
+    entry.inspection = { ...inspection, ...counts, defectos: record, version: inspection.version + 1 };
+    if (closing) {
+      const { l, md, g } = counts;
+      entry.inspection.estado = "CERRADA";
+      entry.inspection.cierreUtc = new Date().toISOString();
+      entry.inspection.resultado = g >= 1 || md >= 2 || l > inspection.m ? "Rechazado" : "Aprobado";
+      entry.appointment.estado = "COMPLETADA";
+      inspectionClosures.set(closeKey, { id, versionEsperada, inspection: entry.inspection });
+    }
+    return ok(entry.inspection);
+  }
+  if (resource === "inspecciones" && method === "GET" && (!extra || extra === "reinspecciones")) {
+    if (id) {
+      const entry = inspections.get(id);
+      if (!entry) return notFound();
+      if (!canReadInspection(entry)) return denied();
+      if (!extra) return ok(entry.inspection);
+      const related = [...inspections.values()].filter(canReadInspection).map(({ inspection }) => inspection)
+        .filter((inspection) => inspection.inspeccionAnteriorId === id)
+        .sort((a, b) => a.inicioUtc.localeCompare(b.inicioUtc) || a.id.localeCompare(b.id));
+      return ok(paginate(related, url.searchParams));
+    }
+    const status = url.searchParams.get("estado");
+    const items = [...inspections.values()].filter(canReadInspection).map(({ inspection }) => inspection)
+      .filter((item) => !status || item.estado === status)
+      .sort((a, b) => b.inicioUtc.localeCompare(a.inicioUtc) || a.id.localeCompare(b.id));
+    return ok(paginate(items, url.searchParams));
+  }
+  if (resource === "catalogos" && method === "GET" && Object.hasOwn(catalogs, id)) {
+    const parent = url.searchParams.get("padreId");
+    const items = catalogs[id].filter((item) => !parent || item.padreId === parent);
+    return ok({ ...paginate(items, url.searchParams), pagina: Number(url.searchParams.get("pagina") ?? 1), siguienteCursor: null });
+  }
+  if (resource === "vehiculos" && id && extra === "historial" && method === "GET") {
+    const vehicle = vehicles.get(id);
+    if (!vehicle) return notFound();
+    const authorizedStaff = user.rol === "Inspector" || (user.rol === "Administrador" && user.permisos.includes("auditoria.consultar"));
+    const authorized = own(vehicle) || (authorizedStaff && [...appointments.values()]
+      .some((item) => item.vehiculoId === id && inScope(item)));
+    if (!authorized) return denied();
+    const status = url.searchParams.get("estado");
+    const result = url.searchParams.get("resultado");
+    const items = [...inspections.values()].filter(canReadInspection).map(({ inspection }) => inspection)
+      .filter((item) => item.vehiculoId === id && item.estado === "CERRADA"
+        && (!status || status === item.estado) && (!result || result === item.resultado))
+      .sort((a, b) => b.cierreUtc.localeCompare(a.cierreUtc) || a.id.localeCompare(b.id));
+    const size = Number(url.searchParams.get("tamano") ?? 20);
+    const pagina = Number(url.searchParams.get("pagina") ?? 1);
+    const cursor = url.searchParams.get("cursor");
+    const offset = cursor ? items.findIndex((item) => item.id === cursor) + 1 : (pagina - 1) * size;
+    if (cursor && offset === 0) return fail(400, "CURSOR_INVALIDO");
+    const page = items.slice(offset, offset + size);
+    return ok({ items: page, pagina: cursor ? null : pagina,
+      siguienteCursor: items.length > offset + size ? page.at(-1).id : null });
+  }
+  if (user.rol === "Inspector" && resource === "vehiculos" && id && !extra && method === "GET") {
+    const vehicle = vehicles.get(id);
+    if (!vehicle || ![...appointments.values()].some((item) => item.vehiculoId === id && inScope(item))) return notFound();
+    return ok(vehicle);
+  }
+  if (user.rol !== "Ciudadano") return undefined;
   if (resource === "usuarios" && id === "me" && method === "PATCH") {
     const body = await readJson(request);
     if (user.version !== body.version) return fail(409, "VERSION_DESACTUALIZADA");
     Object.assign(user, body, { version: user.version + 1 });
     return ok(user);
   }
-  if (resource === "catalogos" && catalogs[id]) return ok({ ...paged(catalogs[id]), pagina: 1, siguienteCursor: null });
   if (resource === "vehiculos") {
     const items = [...vehicles.values()].filter(own);
     const item = vehicles.get(id);
@@ -60,7 +238,7 @@ export async function sectionA(request, url, user, readJson) {
       return ok(value, 201);
     }
     if (!own(item) || item.archivadoUtc) return notFound();
-    if (method === "GET") return ok(item);
+    if (method === "GET" && !extra) return ok(item);
     if (method === "PATCH") {
       const body = await readJson(request);
       if (body.version !== item.version) return fail(409, "VERSION_DESACTUALIZADA");
@@ -106,7 +284,6 @@ export async function sectionA(request, url, user, readJson) {
     return ok(attempt);
   }
   if (resource === "citas") {
-    if (!id) return ok(paged([...appointments.values()].filter(own)));
     if (id === "retenciones" && method === "DELETE") {
       const attempt = attempts.get(extra);
       if (!own(attempt)) return notFound();
@@ -116,8 +293,8 @@ export async function sectionA(request, url, user, readJson) {
     }
     const item = appointments.get(id);
     if (!own(item)) return notFound();
-    if (method === "GET") return ok(item);
     if (extra === "cancelacion" && method === "POST") {
+      if (item.estado === "EN_INSPECCION" || item.estado === "COMPLETADA") return fail(409, "CITA_NO_CANCELABLE");
       item.estado = "CANCELADA";
       return ok({ citaId: id, estado: item.estado, reversionId: randomUUID() });
     }

@@ -1,4 +1,5 @@
 import { randomUUID } from "node:crypto";
+import { fixtureInspectors } from "./section-a.mjs";
 import { alerts, metrics, reportIds } from "./section-c-reports.mjs";
 
 export const personas = {
@@ -13,7 +14,6 @@ const centers = new Map([[reportIds.center, { centro: {
 horarios: [{ dia: 1, aperturaMinutos: 480, cierreMinutos: 1020 }] }]]);
 export const managedUser = { id: reportIds.inspector, correo: "manuela@example.invalid", nombre: "Manuela Prueba", celular: "",
   rol: "Ciudadano", permisos: [], centroId: null, activo: true, version: 1, archivadoUtc: null };
-const target = managedUser;
 const targetCedula = "900-0000100-1";
 const rules = [{ id: randomUUID(), version: "inicial", m: 3, vigenciaUtc: "2026-11-25T04:00:00.000Z" }];
 const events = [{
@@ -74,12 +74,18 @@ export async function sectionC(request, url, actor, readJson) {
   }
   if (url.pathname.startsWith("/api/usuarios")) {
     if (!admin("usuarios.gestionar")) return denied();
-    if (route === "GET /api/usuarios") return ok({
-      items: [{ ...target, cedula: targetCedula }].filter((row) => (!query.get("nombre") || row.nombre.includes(query.get("nombre")))
-        && (!query.get("rol") || row.rol === query.get("rol"))), pagina: 1, siguienteCursor: null,
-    });
-    if (id !== target.id) return problem(404, "RECURSO_NO_ENCONTRADO");
-    if (route === "GET /api/usuarios/" + id) return ok({ ...target, cedula: targetCedula });
+    if (route === "GET /api/usuarios") {
+      const pagina = Number(query.get("pagina") ?? 1);
+      const size = Number(query.get("tamano") ?? 20);
+      const offset = (pagina - 1) * size;
+      const items = [{ ...managedUser, cedula: targetCedula }, ...fixtureInspectors].filter((row) => withinCenter(row.centroId)
+        && (!query.get("nombre") || row.nombre.includes(query.get("nombre"))) && (!query.get("rol") || row.rol === query.get("rol"))
+        && (!query.has("activo") || String(row.activo) === query.get("activo")));
+      return ok({ items: items.slice(offset, offset + size), pagina, siguienteCursor: null });
+    }
+    const target = [managedUser, ...fixtureInspectors].find((user) => user.id === id && withinCenter(user.centroId));
+    if (!target) return problem(404, "RECURSO_NO_ENCONTRADO");
+    if (route === "GET /api/usuarios/" + id) return ok({ ...target, cedula: target === managedUser ? targetCedula : null });
     if (route === "GET /api/usuarios/" + id + "/acceso") {
       const { rol, centroId, permisos, activo, version, archivadoUtc } = target;
       return ok({ usuarioId: id, rol, centroId, permisos, activo, version, archivadoUtc });
