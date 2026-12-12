@@ -363,7 +363,7 @@ test("PA-13 a–b protege registro y detalle, omite secretos y usa cursores", as
   await expect(table.getByRole("row")).toHaveCount(21);
   await page.goto("/admin/auditoria?desde=2026-11-24&hasta=2026-11-24&cursor=caducado");
   await expect(page.getByRole("main").getByRole("alert")).toContainText("cursor actual");
-  await expect(page.getByLabel("Desde (Santo Domingo)")).toHaveValue("2026-11-24");
+  await expect(page.getByLabel("Desde (Santo Domingo)").filter({ visible: true })).toHaveValue("2026-11-24");
   await page.getByRole("link", { name: "Volver a la primera página" }).click();
   await expect(page).toHaveURL((url) => !url.searchParams.has("cursor") && url.searchParams.get("desde") === "2026-11-24");
   await expect(table.getByRole("row")).toHaveCount(21);
