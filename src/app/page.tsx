@@ -120,8 +120,8 @@ export default function Home() {
 
       <footer id="contacto" className="scroll-mt-40 border-t-4 border-brand-primary bg-primary px-4 py-12 text-on-brand sm:px-6 lg:scroll-mt-24 xl:px-8">
         <div className="mx-auto max-w-7xl space-y-10">
-          <div className="grid gap-8 md:grid-cols-4">
-            <div className="space-y-3 md:col-span-2">
+          <div className="grid gap-8 sm:grid-cols-2 lg:grid-cols-4">
+            <div className="space-y-3 sm:col-span-2">
               <div className="flex items-center gap-3">
                 <Image src="/brand/isotipo.jpg" alt="" width={36} height={36} className="size-9 rounded-control object-cover" />
                 <strong className="text-lg font-bold">AutoCheck · ITV Dominicana</strong>
@@ -143,7 +143,7 @@ export default function Home() {
               <ul className="space-y-2 text-sm">
                 <li><Link href="#preguntas" className="text-brand-tint hover:text-on-brand">Preguntas frecuentes</Link></li>
                 <li><Link href="/registro" className="text-brand-tint hover:text-on-brand">Crear cuenta</Link></li>
-                <li className="text-brand-tint">soporte@autocheck.gob.do</li>
+                <li><Link href="/ciudadano/soporte" className="text-brand-tint hover:text-on-brand">Portal de soporte</Link></li>
               </ul>
             </div>
           </div>

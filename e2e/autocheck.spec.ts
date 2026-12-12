@@ -20,7 +20,11 @@ test("IH-01 / RS-02 mantiene visible la navegación pública y el catálogo de d
     await centers.focus();
     await expect(centers).toBeFocused();
     expect((await centers.boundingBox())?.height).toBeGreaterThanOrEqual(44);
-    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+    const viewport = await page.evaluate(() => ({
+      content: document.documentElement.scrollWidth,
+      available: document.documentElement.clientWidth,
+    }));
+    expect(viewport.content, `Portada a ${width}px`).toBeLessThanOrEqual(viewport.available);
     await info.attach(`portada-${width}`, { body: await page.screenshot(), contentType: "image/png" });
   }
   await page.setViewportSize({ width: 390, height: 844 });
@@ -31,6 +35,7 @@ test("IH-01 / RS-02 mantiene visible la navegación pública y el catálogo de d
   await expect(page).toHaveURL(/#centros$/);
   await expect(centers).toHaveAttribute("aria-current", "location");
   await expect(page.getByTitle(/Mapa de Google Maps/)).toHaveAttribute("sandbox", /allow-scripts/);
+  await expect(page.getByRole("contentinfo").getByRole("link", { name: "Portal de soporte" })).toHaveAttribute("href", "/ciudadano/soporte");
 });
 
 async function login(page: Page, account: string) {
