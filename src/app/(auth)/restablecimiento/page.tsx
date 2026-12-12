@@ -12,5 +12,11 @@ async function Reset({ searchParams }: PageProps<"/restablecimiento">) {
 }
 
 export default function ResetPage(props: PageProps<"/restablecimiento">) {
-  return <><PageHeader title="Restablecer contraseña" /><Suspense><Reset {...props} /></Suspense><Link href="/login">Iniciar sesión</Link></>;
+  return <>
+    <PageHeader title="Restablecer contraseña" description="Crea una nueva contraseña segura para tu cuenta." />
+    <Suspense><Reset {...props} /></Suspense>
+    <p className="border-t border-border-soft pt-3 text-center text-sm">
+      <Link href="/login" className="font-semibold hover:underline">Iniciar sesión</Link>
+    </p>
+  </>;
 }

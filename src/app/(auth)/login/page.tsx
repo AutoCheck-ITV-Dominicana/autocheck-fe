@@ -7,5 +7,8 @@ async function Login({ searchParams }: PageProps<"/login">) {
 }
 
 export default function LoginPage(props: PageProps<"/login">) {
-  return <><PageHeader title="Iniciar sesión" /><Suspense><Login {...props} /></Suspense></>;
+  return <>
+    <PageHeader title="Iniciar sesión" description="Ingresa tus credenciales para acceder a tu portal." />
+    <Suspense><Login {...props} /></Suspense>
+  </>;
 }

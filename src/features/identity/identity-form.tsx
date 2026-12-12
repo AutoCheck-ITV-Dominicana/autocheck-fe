@@ -3,9 +3,10 @@
 import { useEffect, useId, useRef, useState, type FormEvent } from "react";
 import Link from "next/link";
 import { zodResolver } from "@hookform/resolvers/zod";
+import { CheckCircle2, Eye, EyeOff, Info, Lock, Mail } from "lucide-react";
 import { useForm, type DefaultValues, type FieldValues, type Path, type Resolver } from "react-hook-form";
 import type { z } from "zod";
-import { Button, Input } from "@/components/ui/controls";
+import { ActionLink, Button, Input } from "@/components/ui/controls";
 import { Stepper } from "@/components/ui/stepper";
 import { FormField } from "@/components/ui/form-field";
 import { AlertBanner } from "@/components/ui/feedback";
@@ -25,9 +26,43 @@ type Field<T extends FieldValues> = {
   section?: number;
   document?: boolean;
   hint?: string;
+  placeholder?: string;
 };
 
-function IdentityForm<T extends FieldValues>({ resolver, defaults, fields, label, steps, sections, submit }: {
+function FieldInput({ field, type, autoComplete, placeholder }: {
+  field: Parameters<typeof Input>[0];
+  type: "text" | "email" | "password";
+  autoComplete?: string;
+  placeholder?: string;
+}) {
+  const [revealed, setRevealed] = useState(false);
+  const isPassword = type === "password";
+  const isEmail = type === "email";
+  const effectiveType = isPassword ? (revealed ? "text" : "password") : type;
+
+  if (!isPassword && !isEmail) {
+    return <Input {...field} type={effectiveType} autoComplete={autoComplete} placeholder={placeholder} />;
+  }
+
+  return (
+    <div className="relative">
+      <span aria-hidden="true" className="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3 text-subtle">
+        {isEmail ? <Mail className="size-4" /> : <Lock className="size-4" />}
+      </span>
+      <Input {...field} type={effectiveType} autoComplete={autoComplete} placeholder={placeholder}
+        className={isPassword ? "pr-11 pl-10" : "pl-10"} />
+      {isPassword && (
+        <button type="button" onClick={() => setRevealed(!revealed)}
+          aria-label={revealed ? "Ocultar contraseña" : "Mostrar contraseña"}
+          className="absolute inset-y-0 right-0 flex min-w-11 items-center justify-center rounded-e-control text-subtle transition-colors hover:text-primary">
+          {revealed ? <EyeOff aria-hidden className="size-4" /> : <Eye aria-hidden className="size-4" />}
+        </button>
+      )}
+    </div>
+  );
+}
+
+function IdentityForm<T extends FieldValues>({ resolver, defaults, fields, label, steps, sections, submit, footerLink, successView }: {
   resolver: Resolver<T>;
   defaults: DefaultValues<T>;
   fields: Field<T>[];
@@ -35,6 +70,8 @@ function IdentityForm<T extends FieldValues>({ resolver, defaults, fields, label
   steps?: readonly string[];
   sections?: readonly string[];
   submit(values: T): Promise<string | void>;
+  footerLink?: { href: string; label: string };
+  successView?: (message: string) => React.ReactNode;
 }) {
   const { formState, register, control, handleSubmit, setError, setFocus, trigger } = useForm<T>({
     resolver, defaultValues: defaults,
@@ -119,27 +156,31 @@ function IdentityForm<T extends FieldValues>({ resolver, defaults, fields, label
       {progress && <Stepper steps={progress} current={done ? progress.length : section} label="Progreso del formulario" />}
       {(!done || !sections) && <fieldset disabled={!ready || formState.isSubmitting} className="space-y-4"
         aria-labelledby={sections ? sectionId : undefined}>
-        {sections && <h2 id={sectionId} ref={sectionHeading} tabIndex={-1} className="text-lg font-semibold">{sections[section]}</h2>}
-        {activeFields.map(({ name, label, type = "text", autoComplete, document, hint }) => type === "hidden"
+        {sections && <h2 id={sectionId} ref={sectionHeading} tabIndex={-1}
+          className="border-s-4 border-s-brand-accent pl-3 text-lg font-semibold text-primary">{sections[section]}</h2>}
+        {activeFields.map(({ name, label, type = "text", autoComplete, document, hint, placeholder }) => type === "hidden"
           ? <Input key={name} type="hidden" {...register(name)} />
           : <FormField key={name} control={control} name={name} label={label} hint={hint}>
-            {(field) => document ? <CedulaInput {...field} value={String(field.value ?? "")} />
-              : <Input {...field} type={type} autoComplete={autoComplete} />}
+            {(field) => document ? <CedulaInput {...field} value={String(field.value ?? "")} placeholder="001-0000000-1" />
+              : <FieldInput field={field} type={type} autoComplete={autoComplete} placeholder={placeholder} />}
           </FormField>)}
-        <div className="flex flex-wrap gap-2">
+        {footerLink && <div className="flex justify-end">
+          <Link href={footerLink.href} className="text-xs font-semibold text-brand-primary hover:underline">{footerLink.label}</Link>
+        </div>}
+        <div className="flex flex-wrap gap-2.5 pt-1">
           {section > 0 && <Button type="button" variant="secondary" size="touch" onClick={() => setSection(section - 1)}>Atrás</Button>}
-          <Button type="submit" size={sections ? "touch" : "default"} disabled={done}>
+          <Button type="submit" size={sections ? "touch" : "default"} disabled={done} className={section > 0 ? "flex-1" : "w-full"}>
             {sections && formState.isSubmitting ? "Registrando…" : canContinue ? "Continuar" : label}
           </Button>
         </div>
       </fieldset>}
-      {message && <AlertBanner variant={done ? "notice" : "error"}>{message}</AlertBanner>}
+      {message && (done && successView ? successView(message) : <AlertBanner variant={done ? "notice" : "error"}>{message}</AlertBanner>)}
     </form>
   );
 }
 
-const email = { name: "correo", label: "Correo electrónico", type: "email", autoComplete: "email" } as const;
-const password = { name: "contrasena", label: "Contraseña", type: "password" } as const;
+const email = { name: "correo", label: "Correo electrónico", type: "email", autoComplete: "email", placeholder: "nombre@ejemplo.com" } as const;
+const password = { name: "contrasena", label: "Contraseña", type: "password", placeholder: "••••••••" } as const;
 
 export function LoginForm({ renew }: { renew: boolean }) {
   const { login, revalidate } = useSession();
@@ -155,36 +196,65 @@ export function LoginForm({ renew }: { renew: boolean }) {
   }, [renew, revalidate]);
 
   return (
-    <>
+    <div className="space-y-4">
       <IdentityForm<z.infer<typeof loginSchema>> resolver={zodResolver(loginSchema)}
         defaults={{ correo: "", contrasena: "" }}
         fields={[email, { ...password, autoComplete: "current-password" }]}
-        label="Iniciar sesión" steps={["Credenciales", "Acceso"]}
+        label="Iniciar sesión"
+        footerLink={{ href: "/recuperacion", label: "Recuperar contraseña" }}
         submit={async (body) => {
           const profile = await login(body);
           // A new document uses the just-committed session cookies for the portal.
           window.location.replace(roleHome[profile.rol]);
         }} />
-      <Link href="/recuperacion">Recuperar contraseña</Link>
-    </>
+      <div className="border-t border-border-soft pt-4">
+        <ActionLink secondary href="/registro" className="w-full">Crear cuenta ciudadana</ActionLink>
+      </div>
+    </div>
   );
 }
 
 export function RegistrationForm() {
-  return <IdentityForm<z.infer<typeof registrationSchema>> resolver={zodResolver(registrationSchema)}
-    defaults={{ nombre: "", cedula: "", correo: "", contrasena: "" }}
-    fields={[
-      { name: "nombre", label: "Nombre", autoComplete: "name" },
-      { name: "cedula", label: "Cédula", document: true, hint: "Escribe los 11 dígitos. Los guiones se agregan automáticamente." },
-      { ...email, section: 1 },
-      { ...password, autoComplete: "new-password", section: 1 },
-    ]}
-    label="Registrarme" sections={["Datos personales", "Datos de acceso"]}
-    submit={async (body) => {
-      const result = await sessionAction("registro", body);
-      return result.estado === "PENDIENTE_CONFIRMACION"
-        ? "Confirma tu correo para iniciar sesión." : "Cuenta activa. Ya puedes iniciar sesión.";
-    }} />;
+  return <div className="space-y-4">
+    <IdentityForm<z.infer<typeof registrationSchema>> resolver={zodResolver(registrationSchema)}
+      defaults={{ nombre: "", cedula: "", correo: "", contrasena: "" }}
+      fields={[
+        { name: "nombre", label: "Nombre", autoComplete: "name", placeholder: "Tu nombre completo" },
+        { name: "cedula", label: "Cédula", document: true, hint: "Escribe los 11 dígitos. Los guiones se agregan automáticamente." },
+        { ...email, section: 1 },
+        { ...password, autoComplete: "new-password", section: 1, hint: "Mínimo 8 caracteres, incluyendo al menos una letra y un número." },
+      ]}
+      label="Registrarme" sections={["Datos personales", "Datos de acceso"]}
+      submit={async (body) => {
+        const result = await sessionAction("registro", body);
+        return result.estado === "PENDIENTE_CONFIRMACION"
+          ? "Confirma tu correo para iniciar sesión." : "Cuenta activa. Ya puedes iniciar sesión.";
+      }}
+      successView={(feedback) => (
+        <div className="space-y-4 text-center">
+          <span className="mx-auto grid size-14 place-items-center rounded-full bg-status-approved-bg text-status-approved">
+            <CheckCircle2 aria-hidden className="size-7" />
+          </span>
+          <div className="space-y-1">
+            <h2 className="text-xl font-bold text-primary">Cuenta creada exitosamente</h2>
+            <AlertBanner variant="notice">{feedback}</AlertBanner>
+          </div>
+          <div className="rounded-control border border-border-soft bg-surface-soft p-4 text-left text-xs text-muted">
+            <p className="font-semibold text-primary">Próximos pasos</p>
+            <ul className="mt-2 list-disc space-y-1 pl-4">
+              <li>Inicia sesión con tu correo y contraseña.</li>
+              <li>Registra tu vehículo en el portal ciudadano.</li>
+              <li>Elige centro, fecha y horario para tu inspección.</li>
+            </ul>
+          </div>
+          <ActionLink href="/login" className="w-full">Ir a iniciar sesión</ActionLink>
+        </div>
+      )} />
+    <div className="flex items-start gap-2 rounded-control border border-border-soft bg-surface-soft/60 p-3 text-xs text-muted">
+      <Info aria-hidden className="mt-0.5 size-4 shrink-0 text-brand-primary" />
+      <span>Al registrarte obtienes acceso como ciudadano para gestionar vehículos, citas y certificados.</span>
+    </div>
+  </div>;
 }
 
 export function RecoveryForm() {
@@ -200,7 +270,7 @@ export function ResetForm({ token }: { token: string }) {
     defaults={{ token, nuevaContrasena: "" }}
     fields={[
       { name: "token", label: "Código de recuperación", type: token ? "hidden" : "text", autoComplete: "off" },
-      { name: "nuevaContrasena", label: "Nueva contraseña", type: "password", autoComplete: "new-password" },
+      { name: "nuevaContrasena", label: "Nueva contraseña", type: "password", autoComplete: "new-password", placeholder: "Mínimo 8 caracteres con letra y número" },
     ]}
     label="Restablecer contraseña"
     submit={async (body) => {

@@ -11,7 +11,7 @@ export function isJsonRequest(request: Request) {
   return request.headers.get("Content-Type")?.split(";", 1)[0].trim().toLowerCase() === "application/json";
 }
 
-export async function boundedJson(request: Request, signal = request.signal): Promise<unknown> {
+export async function boundedJson(request: Request, signal = request.signal, maxBytes = 128 * 1024): Promise<unknown> {
   signal.throwIfAborted();
   const reader = request.body?.getReader();
   if (!reader) throw new SyntaxError("Falta el cuerpo JSON.");
@@ -26,7 +26,7 @@ export async function boundedJson(request: Request, signal = request.signal): Pr
       signal.throwIfAborted();
       if (part.done) break;
       size += part.value.byteLength;
-      if (size > 128 * 1024) throw new SyntaxError("Cuerpo mayor a 128 KiB.");
+      if (size > maxBytes) throw new SyntaxError("El cuerpo JSON excede el tamaño máximo.");
       body += decoder.decode(part.value, { stream: true });
     }
     return JSON.parse(body + decoder.decode());

@@ -78,3 +78,9 @@ it("consulta tras recargar a 301 segundos sin renovar el intento", async () => {
   expect(screen.getByText("La retención venció. Elige otro horario.")).toBeVisible();
   expect(citizenRequest).toHaveBeenCalledExactlyOnceWith({ action: "payment", id }, expect.any(AbortSignal));
 });
+
+it("un abandono deja el pago sin completar y la confirmación sin activar", () => {
+  render(<PaymentStatus actor={id} initial={{ ...payment, estado: "ABANDONADO" }} />);
+  expect(screen.getByText("Pago simulado", { exact: true }).closest("li")).toHaveAttribute("aria-current", "step");
+  expect(screen.getByText("Confirmación").closest("li")).not.toHaveAttribute("aria-current");
+});

@@ -29,28 +29,30 @@ export function DataTable<T>({ caption, columns, state, rowKey, page, onPageChan
       : <Button variant="secondary" size="touch" disabled={!enabled || !onPageChange}
         onClick={onPageChange && (() => onPageChange(target))}>{label}</Button>;
   }
-  return <section aria-label={caption} className="space-y-3">
+  return <section aria-label={caption} className="space-y-4">
     {filters}
     {updatedAt !== undefined && <UpdatedAt at={updatedAt} />}
     {state.status === "loading" && <LoadingSkeleton />}
     {state.status === "error" && <ErrorState message={state.message} retry={state.retry} />}
     {state.status === "ready" && <>
-      {state.rows.length === 0 ? <EmptyState message={emptyMessage} /> : <div role="region" aria-label={"Tabla desplazable · " + caption} tabIndex={0} className="overflow-x-auto rounded-control">
+      {state.rows.length === 0 ? <EmptyState message={emptyMessage} /> : <div role="region" aria-label={"Tabla desplazable · " + caption} tabIndex={0} className="overflow-x-auto rounded-control border border-border-soft">
         <table className="w-full border-collapse text-left text-sm">
           <caption className="sr-only">{caption}</caption>
-          <thead className="bg-surface"><tr>{columns.map((column) =>
+          <thead className="bg-surface-soft text-xs font-semibold tracking-wider text-muted uppercase"><tr>{columns.map((column) =>
             <th scope="col" key={column.id} className="p-3">{column.heading}</th>)}</tr></thead>
-          <tbody>{state.rows.slice(0, defaultPageSize).map((row) =>
-            <tr key={rowKey(row)} className="border-b border-subtle">{columns.map((column) =>
+          <tbody className="divide-y divide-border-soft">{state.rows.slice(0, defaultPageSize).map((row) =>
+            <tr key={rowKey(row)} className="transition-colors hover:bg-surface-soft/50">{columns.map((column) =>
               <td key={column.id} className="p-3 align-top">{column.render(row)}</td>)}</tr>)}</tbody>
         </table>
       </div>}
-      {page !== undefined && <nav aria-label="Paginación" className="flex flex-wrap items-center gap-2">
-        {pageControl("Anterior", page - 1, page > 1)}
-        <span aria-live="polite">Página {page}</span>
-        {pageControl("Siguiente", page + 1, state.hasNext)}
+      {page !== undefined && <nav aria-label="Paginación" className="flex flex-wrap items-center justify-between gap-2 pt-1">
+        <span aria-live="polite" className="text-sm font-medium text-muted">Página {page}</span>
+        <div className="flex flex-wrap items-center gap-2">
+          {pageControl("Anterior", page - 1, page > 1)}
+          {pageControl("Siguiente", page + 1, state.hasNext)}
+        </div>
       </nav>}
-      {cursors && (cursors.first || cursors.next) && <nav aria-label="Paginación" className="flex flex-wrap items-center gap-2">
+      {cursors && (cursors.first || cursors.next) && <nav aria-label="Paginación" className="flex flex-wrap items-center gap-2 pt-1">
         {cursors.first && <ButtonLink href={cursors.first} prefetch={false}>Primera página</ButtonLink>}
         {cursors.next && <ButtonLink href={cursors.next} prefetch={false}>Siguiente</ButtonLink>}
       </nav>}

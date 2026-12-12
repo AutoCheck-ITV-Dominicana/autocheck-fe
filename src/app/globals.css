@@ -2,8 +2,11 @@
 
 @theme {
   --font-sans: Inter, ui-sans-serif, system-ui, sans-serif;
-  --color-surface: #ffffff;
+  --color-surface: #f8f9ff;
   --color-surface-elevated: #ffffff;
+  --color-surface-soft: #eef4ff;
+  --color-surface-subtle: #e4efff;
+  --color-border-soft: #dbe9ff;
   --color-primary: #001e4d;
   --color-muted: #434654;
   --color-subtle: #737685;
@@ -13,19 +16,40 @@
   --color-brand-tint: #d8e8ff;
   --color-on-brand: #ffffff;
   --color-status-approved: #14532d;
+  --color-status-approved-bg: #dcfce7;
   --color-status-rejected: #a51a16;
+  --color-status-rejected-bg: #fee2e2;
   --color-status-pending: #6b4700;
+  --color-status-pending-bg: #fef3c7;
   --color-status-alert: #783200;
+  --color-status-alert-bg: #ffedd5;
   --color-overlay: #001e4d;
   --radius-control: 0.5rem;
   --radius-panel: 0.75rem;
-  --shadow-panel: 0 2px 8px rgb(0 30 77 / 0.08);
+  --shadow-panel: 0 4px 20px rgb(0 30 77 / 0.06);
   --text-page-title: 2rem;
   --text-page-title--line-height: 2.5rem;
 }
 
 @layer base {
-  body { @apply bg-surface font-sans text-primary; }
+  html {
+    @media (prefers-reduced-motion: no-preference) {
+      scroll-behavior: smooth;
+    }
+  }
+  body { @apply bg-surface font-sans text-primary antialiased; }
   a { @apply text-brand-primary; }
   :focus-visible { @apply outline-2 outline-offset-2 outline-brand-primary; }
+}
+
+.blueprint-grid {
+  background-image:
+    linear-gradient(to right, rgb(216 232 255 / 0.35) 1px, transparent 1px),
+    linear-gradient(to bottom, rgb(216 232 255 / 0.35) 1px, transparent 1px);
+  background-size: 24px 24px;
+}
+
+.blueprint-dots {
+  background-image: radial-gradient(rgb(212 228 251 / 0.85) 1px, transparent 1px);
+  background-size: 16px 16px;
 }

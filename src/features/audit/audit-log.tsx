@@ -1,3 +1,4 @@
+import { ShieldCheck } from "lucide-react";
 import { z } from "zod";
 import { Button, ButtonLink, DatePicker, Input, LabeledControl } from "@/components/ui/controls";
 import { DataTable } from "@/components/ui/data-table";
@@ -24,7 +25,7 @@ const auditColumns = [
   { id: "operation", heading: "Operación", render: (row: AuditRow) => row.operacion },
   { id: "entity", heading: "Entidad", render: (row: AuditRow) => row.entidad },
   { id: "result", heading: "Resultado", render: (row: AuditRow) => row.resultado },
-  { id: "correlation", heading: "Correlación", render: (row: AuditRow) => row.correlacion },
+  { id: "correlation", heading: "Correlación", render: (row: AuditRow) => <span className="font-mono text-xs">{row.correlacion}</span> },
 ];
 
 export function AuditLog({ search }: { search: Promise<SearchParams> }) {
@@ -32,7 +33,7 @@ export function AuditLog({ search }: { search: Promise<SearchParams> }) {
     const parsed = auditFilters.safeParse(await search);
     const { cursor, evento, ...filters } = parsed.data ?? auditFilters.parse({});
     const { desde, hasta, operacion, entidad, actorId } = filters;
-    const fields = <form action={path} className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+    const fields = <form action={path} className="grid gap-3 rounded-control border border-border-soft bg-surface-soft/40 p-4 sm:grid-cols-2 xl:grid-cols-3">
       <LabeledControl label="Desde (Santo Domingo)"><DatePicker name="desde" defaultValue={desde} /></LabeledControl>
       <LabeledControl label="Hasta (Santo Domingo)"><DatePicker name="hasta" defaultValue={hasta} /></LabeledControl>
       <LabeledControl label="ID del actor"><Input name="actorId" maxLength={36} defaultValue={actorId} /></LabeledControl>
@@ -45,9 +46,10 @@ export function AuditLog({ search }: { search: Promise<SearchParams> }) {
       const entry = readSectionPayload(auditRow, await sectionData(api, "GET /api/auditorias/{id}", { params: { id: evento } }));
       return <Card className="space-y-4">
         <ButtonLink href={searchHref(path, { ...filters, cursor })}>Volver al registro</ButtonLink>
-        <h2 className="text-lg font-semibold">Detalle del evento</h2>
-        <dl className="grid gap-3 sm:grid-cols-2">{auditColumns.map((column) => <div key={column.id}>
-          <dt className="font-semibold">{column.heading}</dt><dd>{column.render(entry)}</dd>
+        <h2 className="flex items-center gap-2 text-lg font-bold text-primary"><ShieldCheck className="size-5 text-brand-primary" aria-hidden /> Detalle del evento</h2>
+        <dl className="grid gap-4 sm:grid-cols-2">{auditColumns.map((column) => <div key={column.id} className="rounded-control border border-border-soft bg-surface-soft/40 p-3.5">
+          <dt className="text-xs font-semibold tracking-wider text-muted uppercase">{column.heading}</dt>
+          <dd className="mt-1 text-sm font-medium text-primary">{column.render(entry)}</dd>
         </div>)}</dl>
       </Card>;
     }

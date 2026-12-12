@@ -135,9 +135,10 @@ services:
     image: postgres:17
     environment:
       PGPASSWORD: e2e-only
-    command: ["psql", "-h", "postgres", "-U", "postgres", "-d", "autocheck", "-v", "ON_ERROR_STOP=1", "-f", "/seed.sql"]
+    command: ["psql", "-h", "postgres", "-U", "postgres", "-d", "autocheck", "-v", "ON_ERROR_STOP=1", "-f", "/vehicle-photo.sql", "-f", "/seed.sql"]
     volumes:
       - ./e2e/fixtures/seed.sql:/seed.sql:ro
+      - ./scripts/sql/vehicle-photo.sql:/vehicle-photo.sql:ro
     depends_on:
       migrate:
         condition: service_completed_successfully
@@ -166,6 +167,7 @@ services:
     environment:
       AUTOCHECK_API_URL: http://postgres:8080
       AUTOCHECK_APP_ORIGIN: https://127.0.0.1:${AUTOCHECK_E2E_FRONTEND_PORT:-3400}
+      DATABASE_URL: postgres://postgres:e2e-only@postgres:5432/autocheck
     depends_on:
       api:
         condition: service_started

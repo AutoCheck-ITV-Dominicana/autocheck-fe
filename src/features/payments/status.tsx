@@ -2,10 +2,12 @@
 
 import { useEffect, useEffectEvent, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
+import { CheckCircle2, Clock3, CreditCard, XCircle } from "lucide-react";
 import { Button, ButtonLink } from "@/components/ui/controls";
 import { CountdownTimer } from "@/components/ui/countdown-timer";
 import { AlertBanner } from "@/components/ui/feedback";
 import { Card } from "@/components/ui/layout";
+import { Stepper } from "@/components/ui/stepper";
 import { dominicanDateTime } from "@/shared/dates/dominican";
 import type { Cita, Pago } from "@/shared/api/contract.generated";
 import { CitizenRequestError, citizenRequest } from "./client";
@@ -111,23 +113,59 @@ export function PaymentStatus({ actor, initial }: { actor: string; initial: Pago
   }, [expires, poll]);
 
   const pending = payment.estado === "PENDIENTE";
+  const approved = payment.estado === "APROBADO";
   const amount = new Intl.NumberFormat("es-DO", { style: "currency", currency: payment.moneda }).format(payment.monto);
-  return <Card className="max-w-xl space-y-4 p-5">
-    {(payment.estado === "APROBADO" || payment.estado === "RECHAZADO") &&
-      <h2 className="text-xl font-semibold">{titles[payment.estado]}</h2>}
-    <AlertBanner variant="notice">{appointment
-      ? appointment.estado === "CONFIRMADA" ? "Cita confirmada" : "El pago se aprobó. Consulta el estado actual de la cita."
-      : pending && deadlinePassed ? "Esperando el estado final del pago" : labels[payment.estado]}</AlertBanner>
-    <p>Monto simulado: {amount}</p>
-    {pending && <CountdownTimer expiresAtUtc={payment.expiraUtc} />}
-    {appointment && <p>{dominicanDateTime(appointment.inicioUtc)}</p>}
-    {message && <AlertBanner variant="error">{message}</AlertBanner>}
-    <div className="flex flex-wrap gap-2">
-      {appointment ? <ButtonLink href={"/ciudadano/citas/" + appointment.id}>Ver cita</ButtonLink>
-        : <Button variant="secondary" disabled={busy} onClick={() => void reconcile()}>Consultar estado</Button>}
-      {pending && <Button variant="danger" disabled={abandoning} onClick={() => void reconcile("abandon")}>Abandonar retención</Button>}
-      {!pending && payment.estado !== "APROBADO" && <ButtonLink href="/ciudadano/citas/nueva">Seleccionar otro horario</ButtonLink>}
-      <ButtonLink href="/ciudadano/citas">Mis citas</ButtonLink>
-    </div>
-  </Card>;
+  const stepIndex = approved ? 3 : 1;
+
+  return <div className="mx-auto max-w-3xl space-y-5">
+    <Card>
+      <Stepper label="Flujo de pago" steps={["Resumen", "Pago simulado", "Confirmación"]} current={stepIndex} />
+    </Card>
+    <Card className="space-y-5 p-6 sm:p-8">
+      <div className="flex flex-col items-center space-y-2 text-center">
+        <span className={approved
+          ? "grid size-14 place-items-center rounded-full bg-status-approved-bg text-status-approved"
+          : pending
+            ? "grid size-14 place-items-center rounded-full bg-surface-soft text-brand-primary"
+            : "grid size-14 place-items-center rounded-full bg-status-rejected-bg text-status-rejected"}>
+          {approved ? <CheckCircle2 aria-hidden className="size-7" /> : pending ? <Clock3 aria-hidden className="size-7" /> : <XCircle aria-hidden className="size-7" />}
+        </span>
+        {(payment.estado === "APROBADO" || payment.estado === "RECHAZADO") &&
+          <h2 className="text-2xl font-bold text-primary">{titles[payment.estado]}</h2>}
+      </div>
+
+      <AlertBanner variant="notice">{appointment
+        ? appointment.estado === "CONFIRMADA" ? "Cita confirmada" : "El pago se aprobó. Consulta el estado actual de la cita."
+        : pending && deadlinePassed ? "Esperando el estado final del pago" : labels[payment.estado]}</AlertBanner>
+
+      <dl className="divide-y divide-border-soft rounded-control border border-border-soft bg-surface-soft/40 px-4">
+        <div className="flex flex-wrap items-center justify-between gap-2 py-3">
+          <dt className="flex items-center gap-2 text-sm text-muted"><CreditCard className="size-4" aria-hidden /> Monto simulado</dt>
+          <dd className="text-lg font-bold text-brand-primary">{amount}</dd>
+        </div>
+        {pending && <div className="flex flex-wrap items-center justify-between gap-2 py-3">
+          <dt className="text-sm text-muted">Tiempo restante de retención</dt>
+          <dd className="font-semibold text-primary"><CountdownTimer expiresAtUtc={payment.expiraUtc} /></dd>
+        </div>}
+        {appointment && <div className="flex flex-wrap items-center justify-between gap-2 py-3">
+          <dt className="text-sm text-muted">Fecha de la cita</dt>
+          <dd className="text-sm font-semibold text-primary">{dominicanDateTime(appointment.inicioUtc)}</dd>
+        </div>}
+        <div className="flex flex-wrap items-center justify-between gap-2 py-3">
+          <dt className="text-sm text-muted">Referencia de intento</dt>
+          <dd className="font-mono text-xs text-muted">{payment.intentoId}</dd>
+        </div>
+      </dl>
+
+      {message && <AlertBanner variant="error">{message}</AlertBanner>}
+
+      <div className="flex flex-wrap gap-2.5 pt-2">
+        {appointment ? <ButtonLink href={"/ciudadano/citas/" + appointment.id}>Ver cita</ButtonLink>
+          : <Button variant="secondary" disabled={busy} onClick={() => void reconcile()}>Consultar estado</Button>}
+        {pending && <Button variant="danger" disabled={abandoning} onClick={() => void reconcile("abandon")}>Abandonar retención</Button>}
+        {!pending && payment.estado !== "APROBADO" && <ButtonLink href="/ciudadano/citas/nueva">Seleccionar otro horario</ButtonLink>}
+        <ButtonLink href="/ciudadano/citas">Mis citas</ButtonLink>
+      </div>
+    </Card>
+  </div>;
 }

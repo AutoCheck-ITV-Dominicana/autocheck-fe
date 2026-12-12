@@ -1,0 +1,12 @@
+services:
+  frontend:
+    command: ["node", "/host-app/scripts/docker-dev-hot.mjs"]
+    environment:
+      DATABASE_URL: postgres://postgres:e2e-only@postgres:5432/autocheck
+      WATCHPACK_POLLING: "true"
+      CHOKIDAR_USEPOLLING: "true"
+      NEXT_PUBLIC_SUPABASE_URL: ${AUTOCHECK_E2E_REALTIME_URL:-https://127.0.0.1:${AUTOCHECK_E2E_FRONTEND_PORT:-3400}}
+      NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: ${AUTOCHECK_E2E_REALTIME_PUBLISHABLE_KEY:-eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJyb2xlIjoiYW5vbiIsImlzcyI6InN1cGFiYXNlLWRlbW8iLCJleHAiOjQxMDI0NDQ4MDB9.R5kz4ddMwmcO0yKl57EKJ2Nu6x7CiIWTbqMBiBu41lk}
+    volumes:
+      - .:/host-app:ro
+      - /app/.next

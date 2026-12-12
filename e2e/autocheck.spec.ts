@@ -8,6 +8,36 @@ const api = "http://127.0.0.1:" + (process.env.AUTOCHECK_E2E_BACKEND_PORT ?? "34
 const certificateId = "00000000-0000-4000-8000-000000000002";
 const missingCertificateId = "00000000-0000-4000-8000-000000000003";
 
+test("IH-01 / RS-02 mantiene visible la navegación pública y el catálogo de demostración", async ({ page }, info) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.route("https://maps.google.com/**", route => route.fulfill({ body: "Mapa de prueba" }));
+  await page.goto("/");
+  const nav = page.getByRole("navigation", { name: "Acceso público" });
+  const centers = nav.getByRole("link", { name: "Centros", exact: true });
+  await expect(page.getByText(/Catálogo de demostración/)).toBeVisible();
+  for (const width of [390, 768, 1024, 1440]) {
+    await page.setViewportSize({ width, height: 900 });
+    await centers.focus();
+    await expect(centers).toBeFocused();
+    expect((await centers.boundingBox())?.height).toBeGreaterThanOrEqual(44);
+    const viewport = await page.evaluate(() => ({
+      content: document.documentElement.scrollWidth,
+      available: document.documentElement.clientWidth,
+    }));
+    expect(viewport.content, `Portada a ${width}px`).toBeLessThanOrEqual(viewport.available);
+    await info.attach(`portada-${width}`, { body: await page.screenshot(), contentType: "image/png" });
+  }
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.getByRole("link", { name: "Registrarme", exact: true }).focus();
+  await page.keyboard.press("Tab");
+  await expect(nav.getByRole("link", { name: "Inicio", exact: true })).toBeFocused();
+  await centers.press("Enter");
+  await expect(page).toHaveURL(/#centros$/);
+  await expect(centers).toHaveAttribute("aria-current", "location");
+  await expect(page.getByTitle(/Mapa de Google Maps/)).toHaveAttribute("sandbox", /allow-scripts/);
+  await expect(page.getByRole("contentinfo").getByRole("link", { name: "Portal de soporte" })).toHaveAttribute("href", "/ciudadano/soporte");
+});
+
 async function login(page: Page, account: string) {
   await page.goto("/login");
   await page.getByLabel("Correo electrónico").filter({ visible: true }).fill(account + "@example.invalid");

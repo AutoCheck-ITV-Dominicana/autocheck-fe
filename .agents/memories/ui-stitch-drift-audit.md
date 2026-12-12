@@ -51,3 +51,19 @@ HTML `2213695939059046795` y `3709125697231449645`). El alta conserva la progres
 identificación a acceso. El perfil conserva la cédula de solo lectura según el contrato
 HTTP. La edición usa los controles táctiles del catálogo para guardar, volver al perfil
 y editar de nuevo.
+
+## Paridad visual Stitch MCP · 8 de diciembre de 2026
+
+Se consultaron vía Stitch MCP (`get_project`, `list_screens`, `get_screen`, `download_file`) los 43 recursos, sus capturas y sus HTML del proyecto `11913831292782401288`, incorporando los activos de marca (`isotipo.jpg`, `logotipo.jpg`, `imagotipo.jpg` en `public/brand/`), los tokens de superficie y bordes suaves en `src/app/globals.css`, la jerarquía visual de portada, autenticación, portales ciudadano/inspector/administración, flujos de reserva/pago sandbox, verificación QR y centro de soporte, manteniendo idioma español, primitivos accesibles de `src/components/ui/`, `LEG-05`, táctil ≥44×44 px y compatibilidad total con los contratos HTTP y pruebas E2E.
+
+## PR #12 · 11 de diciembre de 2026
+
+Se consultó el proyecto Stitch `11913831292782401288` y se cotejaron los HTML del inventario con los cambios del PR. Las capturas de referencia revisadas fueron la portada, el tablero ciudadano, el tablero de inspección y el panel nacional.
+
+| Vista | Pantalla y HTML | Evidencia y decisión |
+| --- | --- | --- |
+| Portada y directorio | `9661d3e97f674ce59d0898085f1273e7` / `13851004867864034141` | `e2e/autocheck.spec.ts` registra capturas a 390, 768, 1024 y 1440 px, navega con teclado y mide los controles. La navegación muestra el indicador activo en móvil. Google Maps usa la dirección del centro. El catálogo de demostración se identifica como tal. |
+| Ciudadano y citas | `e431bb3b0b464651b56f9e04e7dac8de` / `7214092633840263831`; `3896f5b48d104d86a10853401c452ceb` / `17224780653925074299` | `e2e/citizen.spec.ts` verifica la acción del menú móvil y el estado de reserva. Cambiar horario reutiliza la cancelación explícita y conserva la inspección anterior. |
+| Inspector y administración | `452cdaa8bf5c44028afc1ac45d682c1c` / `14566090539212972075`; `93d0019fe55045eaa9d20eaa729e9e95` / `16040138879154775697`; `dd1dba05e503435da645d879513badd2` / `7421688765282220352` | Se preservan los estados de negocio y se muestra «Sin datos» para un balance semanal incompleto. `e2e/section-c.spec.ts` mide el shell, el foco y los objetivos táctiles con la API simulada. |
+
+El contraste de los límites de formulario y la distinción entre datos reales y ejemplos guían las adaptaciones de la maqueta. La carga externa del iframe y su política `frame-src` se comprueban en staging.
