@@ -18,7 +18,7 @@ const inspection: Inspeccion = {
   defectos: [], m: 3, l: 4, md: 0, g: 0,
 };
 const entries: Historial[] = Array.from({ length: 20 }, (_, index) => ({
-  id: String(index), cierreUtc: inspection.cierreUtc, resultado: inspection.resultado,
+  id: "fb63d19e-ffa4-4651-b0d5-" + String(index).padStart(12, "0"), cierreUtc: inspection.cierreUtc, resultado: inspection.resultado,
   versionReglas: "V1", centroId: id, inspeccionAnteriorId: null, m: 3, l: 4, md: 0, g: 0,
 }));
 
@@ -29,12 +29,24 @@ function route(query: Record<string, string> = {}) {
 describe("historial y resultado ciudadano", () => {
   beforeEach(() => request.mockReset());
 
-  it("muestra un aviso cuando la API devuelve la ficha del vehículo en lugar del historial", async () => {
-    request.mockResolvedValue({ ok: true, body: { id, matricula: "PRUEBA-123" } });
+  it.each([
+    { id, matricula: "PRUEBA-123" },
+    { items: null },
+    { items: [null] },
+    { items: [{ ...entries[0], cierreUtc: "fecha inválida" }] },
+  ])("muestra un aviso cuando la API devuelve un historial inválido (%j)", async (body) => {
+    request.mockResolvedValue({ ok: true, body });
     render(await VehicleHistory(route()));
 
     expect(screen.getByRole("alert")).toHaveTextContent("No se pudo cargar el historial de inspecciones.");
     expect(screen.queryByText("No hay inspecciones cerradas para este filtro.")).not.toBeInTheDocument();
+  });
+
+  it("distingue un historial válido sin registros", async () => {
+    request.mockResolvedValue({ ok: true, body: { items: [], pagina: 1, siguienteCursor: null } });
+    render(await VehicleHistory(route()));
+    expect(screen.getByText("No hay inspecciones cerradas para este filtro.")).toBeVisible();
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
   });
 
   it("conserva el filtro y avanza una página de 20 registros de una API sin metadatos", async () => {
