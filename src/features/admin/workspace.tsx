@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { z } from "zod";
 import { ArrowLeft, CalendarCheck, CarFront, Search, UserCheck } from "lucide-react";
 import { ActionForm } from "@/components/ui/action-form";
 import { Badge } from "@/components/ui/badge";
@@ -83,17 +84,34 @@ export async function Users({ search }: { search: Search }) {
   </>;
 }
 
+const inspectorPage = z.object({
+  pagina: z.number().int(),
+  items: z.array(z.object({
+    id: uuid,
+    nombre: z.string(),
+    centroId: uuid.nullable(),
+    rol: z.enum(roles),
+    activo: z.boolean(),
+    archivadoUtc: z.string().nullable(),
+  })).max(pageSize),
+});
+
 async function listActiveInspectors() {
-  const inspectors = new Map<string, Usuario>();
-  for (let pagina = 1; pagina <= 500000; pagina++) {
+  const inspectors = new Map<string, z.infer<typeof inspectorPage>["items"][number]>();
+  for (let pagina = 1; pagina <= 500_000; pagina++) {
     const result = await portalRequest("GET /api/usuarios", {
       query: { rol: "Inspector", activo: true, pagina, tamano: pageSize },
     });
     if (!result?.ok) return null;
-    for (const inspector of result.body.items) inspectors.set(inspector.id, inspector);
-    if (result.body.items.length < pageSize) break;
+    const parsed = inspectorPage.safeParse(result.body);
+    if (!parsed.success || parsed.data.pagina !== pagina) return null;
+    const { items } = parsed.data;
+    const seen = inspectors.size;
+    for (const inspector of items) inspectors.set(inspector.id, inspector);
+    if (items.length && inspectors.size === seen) return null;
+    if (items.length < pageSize) break;
   }
-  return [...inspectors.values()];
+  return [...inspectors.values()].filter(person => person.rol === "Inspector" && person.activo && !person.archivadoUtc);
 }
 
 export async function Assignments({ search }: { search: Search }) {
@@ -112,7 +130,7 @@ export async function Assignments({ search }: { search: Search }) {
         {appointments.body.items.map(cita => {
           const options = inspectors?.filter(person => person.centroId === cita.centroId) ?? [];
           const currentInspector = options.find(person => person.id === cita.inspectorId);
-          return <Card key={cita.id} className="space-y-3 border-s-4 border-s-brand-primary">
+          return <Card key={cita.id} role="group" aria-label={`Cita ${cita.id}`} className="space-y-3 border-s-4 border-s-brand-primary">
             <div className="flex items-center justify-between gap-2">
               <h2 className="flex items-center gap-2 text-lg font-bold text-primary">
                 <CalendarCheck className="size-4 text-brand-primary" aria-hidden /> {dominicanDateTime(cita.inicioUtc)}

@@ -70,7 +70,7 @@ test("admin asigna cita e inspector encuentra el vehículo por referencia", asyn
   await loginPage(page, "admin");
   await page.getByRole("main").getByRole("link", { name: "Asignar citas", exact: true }).click();
   await expect(page.getByRole("heading", { name: "Asignación de citas" })).toBeVisible();
-  const card = page.getByRole("main").getByText("Referencia " + payment.citaId, { exact: true }).filter({ visible: true }).locator("..");
+  const card = page.getByRole("group", { name: "Cita " + payment.citaId, exact: true });
   await expect(card.getByText("Pendiente de asignación", { exact: true })).toBeVisible();
   await card.getByRole("combobox", { name: "Inspector", exact: true }).selectOption(ids.inspector);
   await card.getByRole("button", { name: "Asignar inspector" }).click();

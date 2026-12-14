@@ -73,3 +73,9 @@ El contraste de los límites de formulario y la distinción entre datos reales y
 `src/features/admin/oversight.tsx` ubica la acción Asignar citas en el encabezado del panel administrativo, siguiendo la jerarquía del panel nacional `dd1dba05e503435da645d879513badd2` (HTML `7421688765282220352`) documentada en el inventario. `src/features/admin/workspace.tsx` conserva las tarjetas y los controles compartidos y carga las páginas del listado de inspectores antes de presentar los del centro de la cita. La referencia se tomó del inventario versionado. El proyecto Stitch en vivo no estuvo disponible desde este entorno.
 
 `e2e/administration-portal.spec.ts` verificó en Chromium de escritorio el acceso desde el encabezado, la selección y la confirmación con la API .NET fijada en CI, y la consulta del vehículo por el inspector asignado.
+
+## Revisión del PR #13 · 14 de diciembre de 2026
+
+Se consultaron el HTML 7421688765282220352 y la captura e63605bc33484cc49b6e543ba9166f82 del tablero nacional dd1dba05e503435da645d879513badd2. La pantalla conserva la jerarquía de encabezado, métricas y alertas. La acción primaria de la maqueta aparece en la barra lateral. El producto ubica «Asignar citas» en el encabezado del panel y exige el permiso de gestión de centros.
+
+En Chromium con API simulada se verificaron el objetivo de 44 × 44 px de «Asignar citas» a 390, 768, 1024 y 1440 px, su activación con Enter y el contraste de la acción y la tarjeta de asignación mediante axe. El selector y el botón de la tarjeta tienen al menos 44 px de alto.
