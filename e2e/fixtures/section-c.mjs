@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import { fixtureInspectors } from "./section-a.mjs";
+import { hasPendingAssignments, managedUsers } from "./section-a.mjs";
 import { alerts, metrics, reportIds } from "./section-c-reports.mjs";
 
 export const personas = {
@@ -12,11 +12,8 @@ const centers = new Map([[reportIds.center, { centro: {
   id: reportIds.center, nombre: "Centro de aceptación", direccion: "Santo Domingo", activo: true,
 }, rampas: [{ id: reportIds.rampA, centroId: reportIds.center, nombre: "Rampa con retención", activa: true }],
 horarios: [{ dia: 1, aperturaMinutos: 480, cierreMinutos: 1020 }] }]]);
-export const managedUser = { id: reportIds.inspector, correo: "manuela@example.invalid", nombre: "Manuela Prueba", celular: "",
-  rol: "Ciudadano", permisos: [], centroId: null, activo: true, version: 1, archivadoUtc: null };
-const targetCedula = "900-0000100-1";
 const rules = [{ id: randomUUID(), version: "inicial", m: 3, vigenciaUtc: "2026-11-25T04:00:00.000Z" }];
-const events = [{
+let events = [{
   id: randomUUID(), actorId: null, fechaUtc: "2026-11-26T04:00:00.000Z", operacion: "Consultar",
   entidad: "Inspeccion", resultado: "OK", correlacion: "corr-fixture-01", ip: "127.0.0.1",
   anterior: { contrasena: "fixture-only-snapshot" }, nuevo: { clave: "fixture-only-key" },
@@ -26,6 +23,10 @@ events.push(...Array.from({ length: 21 }, (_, index) => ({
   ...events[0], id: randomUUID(), fechaUtc: new Date(Date.UTC(2026, 10, 24, 20, index)).toISOString(),
   correlacion: "corr-page-" + index,
 })));
+
+export function resetAccessEvents() {
+  events = events.filter(({ operacion }) => operacion !== "CambiarAcceso");
+}
 
 function appendEvent(actor, operacion, entidad, anterior, nuevo) {
   events.unshift({ id: randomUUID(), actorId: actor.id, fechaUtc: new Date().toISOString(), operacion, entidad,
@@ -78,14 +79,14 @@ export async function sectionC(request, url, actor, readJson) {
       const pagina = Number(query.get("pagina") ?? 1);
       const size = Number(query.get("tamano") ?? 20);
       const offset = (pagina - 1) * size;
-      const items = [{ ...managedUser, cedula: targetCedula }, ...fixtureInspectors].filter((row) => withinCenter(row.centroId)
+      const items = managedUsers.filter((row) => withinCenter(row.centroId)
         && (!query.get("nombre") || row.nombre.includes(query.get("nombre"))) && (!query.get("rol") || row.rol === query.get("rol"))
         && (!query.has("activo") || String(row.activo) === query.get("activo")));
       return ok({ items: items.slice(offset, offset + size), pagina, siguienteCursor: null });
     }
-    const target = [managedUser, ...fixtureInspectors].find((user) => user.id === id && withinCenter(user.centroId));
+    const target = managedUsers.find((user) => user.id === id && withinCenter(user.centroId));
     if (!target) return problem(404, "RECURSO_NO_ENCONTRADO");
-    if (route === "GET /api/usuarios/" + id) return ok({ ...target, cedula: target === managedUser ? targetCedula : null });
+    if (route === "GET /api/usuarios/" + id) return ok(target);
     if (route === "GET /api/usuarios/" + id + "/acceso") {
       const { rol, centroId, permisos, activo, version, archivadoUtc } = target;
       return ok({ usuarioId: id, rol, centroId, permisos, activo, version, archivadoUtc });
@@ -93,8 +94,11 @@ export async function sectionC(request, url, actor, readJson) {
     if (route === "PATCH /api/usuarios/" + id + "/acceso") {
       const body = await readJson(request);
       if (target.version !== body.version) return problem(409, "VERSION_DESACTUALIZADA");
+      const { rol, centroId = null, permisos, activo } = body;
+      if ((!activo || rol !== target.rol || centroId !== target.centroId) && hasPendingAssignments(target.id)) {
+        return problem(409, "ASIGNACIONES_PENDIENTES");
+      }
       const previous = { ...target };
-      const { rol, centroId, permisos, activo } = body;
       Object.assign(target, { rol, centroId, permisos, activo, version: target.version + 1 });
       appendEvent(actor, "CambiarAcceso", "Usuario", previous, { ...target });
       return ok(target);

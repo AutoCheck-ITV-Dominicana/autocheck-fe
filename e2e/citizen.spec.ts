@@ -1,3 +1,4 @@
+import AxeBuilder from "@axe-core/playwright";
 import { testCedula } from "./fixtures/srs";
 import { expect, test, type Page } from "@playwright/test";
 import { randomUUID } from "node:crypto";
@@ -82,10 +83,33 @@ test("CU-05 el inspector asignado abre, registra y cierra la inspección de demo
 
   await page.getByRole("button", { name: "Cerrar sesión" }).click();
   await expect(page).toHaveURL("/login");
+  await loginPage(page, fixtureAccount("limited-c"));
+  await expect(page.getByRole("heading", { name: "Área administrativa" })).toBeVisible();
+  await expect(page.getByRole("main").getByRole("link", { name: "Asignar citas", exact: true })).toHaveCount(0);
+  await page.getByRole("button", { name: "Cerrar sesión" }).click();
+  await expect(page).toHaveURL("/login");
   await loginPage(page, fixtureAccount("admin"));
-  await page.getByRole("main").getByRole("link", { name: "Asignar citas", exact: true }).click();
-  const card = page.getByRole("main").getByText(`Referencia ${id}`, { exact: true }).locator("..");
-  await card.getByRole("combobox", { name: "Inspector", exact: true }).selectOption({ label: "Inspector de demostración" });
+  const assignmentLink = page.getByRole("main").getByRole("link", { name: "Asignar citas", exact: true });
+  for (const width of [390, 768, 1024, 1440]) {
+    await page.setViewportSize({ width, height: 900 });
+    const bounds = await assignmentLink.boundingBox();
+    expect(bounds?.height).toBeGreaterThanOrEqual(44);
+    expect(bounds?.width).toBeGreaterThanOrEqual(44);
+  }
+  const headerContrast = await new AxeBuilder({ page }).include('main a[href="/admin/citas"]').withRules(["color-contrast"]).analyze();
+  expect(headerContrast.violations).toEqual([]);
+  await assignmentLink.focus();
+  await expect(assignmentLink).toBeFocused();
+  await page.keyboard.press("Enter");
+  const card = page.getByRole("group", { name: `Cita ${id}`, exact: true });
+  const selectInspector = card.getByRole("combobox", { name: "Inspector", exact: true });
+  await expect(selectInspector).toBeVisible();
+  const cardContrast = await new AxeBuilder({ page }).include('[role="group"][aria-label^="Cita "]')
+    .withRules(["color-contrast"]).analyze();
+  expect(cardContrast.violations).toEqual([]);
+  expect((await selectInspector.boundingBox())?.height).toBeGreaterThanOrEqual(44);
+  expect((await card.getByRole("button", { name: "Asignar inspector" }).boundingBox())?.height).toBeGreaterThanOrEqual(44);
+  await selectInspector.selectOption({ label: "Inspector de demostración" });
   await card.getByRole("button", { name: "Asignar inspector" }).click();
   await expect(card.getByText("Inspector asignado: Inspector de demostración", { exact: true })).toBeVisible();
 
@@ -398,14 +422,115 @@ test("edita el perfil y actualiza y archiva un vehículo propio", async ({ page 
   await expect(page.getByRole("row").filter({ hasText: plate })).toHaveCount(0);
 });
 
-test("PA-10 abre el historial de un vehículo propio sin inspecciones", async ({ page }, info) => {
-  test.skip(info.project.name !== "desktop-chromium", "El historial vacío se verifica una vez por entorno.");
-  await login(page);
-  await page.goto("/ciudadano/vehiculos/nuevo");
-  const plate = await createVehicle(page);
-  await expect(page.getByRole("heading", { name: plate, exact: true })).toBeVisible();
-  await page.getByRole("navigation", { name: "Portal" }).getByRole("link", { name: "Historial de inspecciones" }).click();
-  await page.getByRole("main").getByRole("link", { name: plate, exact: true }).click();
-  await expect(page.getByRole("heading", { name: "Inspecciones del vehículo" })).toBeVisible();
-  await expect(page.getByText("No hay inspecciones cerradas para este filtro.")).toBeVisible();
+for (const malformed of [false, true]) {
+  test("PA-10 abre el historial de un vehículo propio " + (malformed ? "con una respuesta inválida" : "sin inspecciones"),
+    async ({ page, request }, info) => {
+      test.skip(info.project.name !== "desktop-chromium" || (malformed && fullStack), "La respuesta inválida se simula en Chromium.");
+      if (malformed) {
+        const fixture = await request.post(endpoint("/__fixture/citizen"), { data: { scenario: "HISTORIAL_INVALIDO" } });
+        expect(fixture.status()).toBe(204);
+      }
+      await login(page);
+      await page.goto("/ciudadano/vehiculos/nuevo");
+      const plate = await createVehicle(page);
+      await expect(page.getByRole("heading", { name: plate, exact: true })).toBeVisible();
+      await page.getByRole("navigation", { name: "Portal" }).getByRole("link", { name: "Historial de inspecciones" }).click();
+      await page.getByRole("main").getByRole("link", { name: plate, exact: true }).click();
+      await expect(page.getByRole("heading", { name: "Inspecciones del vehículo" })).toBeVisible();
+      const empty = page.getByText("No hay inspecciones cerradas para este filtro.");
+      if (malformed) {
+        await expect(page.getByRole("alert").filter({ hasText: "No se pudo cargar el historial de inspecciones." })).toBeVisible();
+        await expect(empty).toHaveCount(0);
+      } else {
+        await expect(empty).toBeVisible();
+      }
+    });
+}
+
+test("PA-05/10 los fixtures conservan el acceso, el día local y la idempotencia por inspección", async ({ request }) => {
+  test.skip(fullStack, "Verifica el comportamiento del fixture HTTP.");
+  async function session(account: string) {
+    const reply = await request.post(endpoint("/api/auth/login"), {
+      data: { correo: account + "@example.invalid", contrasena: "Fixture123" },
+    });
+    expect(reply.status()).toBe(200);
+    const { accessToken } = await reply.json();
+    return { Authorization: "Bearer " + accessToken };
+  }
+
+  const admin = await session("admin");
+  const citizen = await session("ciudadano");
+  const centers = await request.get(endpoint("/api/centros"), { headers: citizen });
+  const { items: [{ id: centroId }] } = await centers.json();
+  const center = await request.get(endpoint("/api/centros/" + centroId), { headers: citizen });
+  const { rampas: [{ id: rampaId }] } = await center.json();
+  const users = await request.get(endpoint("/api/usuarios?nombre=Manuela"), { headers: admin });
+  const { items: [{ id: inspectorId }] } = await users.json();
+  const accessUrl = endpoint("/api/usuarios/" + inspectorId + "/acceso");
+  const access = await request.get(accessUrl, { headers: admin });
+  const original = await access.json();
+  const change = { rol: "Inspector", centroId, permisos: [], activo: true, version: original.version };
+  const promoted = await request.patch(accessUrl, { headers: admin, data: change });
+  expect(promoted.status()).toBe(200);
+  const { version } = await promoted.json();
+
+  try {
+    const inspector = await session("manuela");
+    const candidates = await request.get(endpoint("/api/usuarios?rol=Inspector&activo=true"), { headers: admin });
+    expect(await candidates.json()).toMatchObject({ items: expect.arrayContaining([expect.objectContaining({ id: inspectorId })]) });
+    const registered = await request.post(endpoint("/api/vehiculos"), { headers: citizen, data: {} });
+    expect(registered.status()).toBe(201);
+    const { id: vehiculoId } = await registered.json();
+    const closeKey = idem(inspector);
+    for (const offset of [1, 2]) {
+      const attempt = await request.post(endpoint("/api/pagos/intentos"), {
+        headers: idem(citizen), data: { vehiculoId, centroId, rampaId, inicioUtc: futureSlot(offset) },
+      });
+      expect(attempt.status()).toBe(201);
+      const { intentoId } = await attempt.json();
+      const payment = await request.get(endpoint("/api/pagos/intentos/" + intentoId), { headers: citizen });
+      const { citaId } = await payment.json();
+      const assignment = await request.put(endpoint("/api/citas/" + citaId + "/inspector"), {
+        headers: admin, data: { inspectorId },
+      });
+      expect(assignment.status()).toBe(200);
+      const started = await request.post(endpoint("/api/inspecciones"), {
+        headers: idem(inspector), data: { citaId },
+      });
+      expect(started.status()).toBe(201);
+      const { id, inicioUtc } = await started.json() as Inspeccion;
+      const pending = await request.patch(accessUrl, {
+        headers: admin, data: { ...change, version, activo: false },
+      });
+      expect(pending.status()).toBe(409);
+      expect(await pending.json()).toMatchObject({ codigo: "ASIGNACIONES_PENDIENTES" });
+      const inspection = endpoint("/api/inspecciones/" + id);
+      const saved = await request.put(inspection + "/registro", {
+        headers: inspector, data: { versionEsperada: 0, defectos: [] },
+      });
+      expect(saved.status()).toBe(200);
+      const closeInput = { headers: closeKey, data: { versionEsperada: 1 } };
+      const closed = await request.post(inspection + "/cierre", closeInput);
+      expect(closed.status()).toBe(200);
+      const closedBody = await closed.json();
+      expect(closedBody).toMatchObject({ id, estado: "CERRADA", resultado: "Aprobado" });
+      const replay = await request.post(inspection + "/cierre", closeInput);
+      expect(replay.status()).toBe(200);
+      expect(await replay.json()).toEqual(closedBody);
+
+      const day = dominicanDay(inicioUtc);
+      const paths = [endpoint("/api/inspecciones"), endpoint("/api/vehiculos/" + vehiculoId + "/historial")];
+      for (const path of paths) {
+        const included = await request.get(path + "?desde=" + day + "&hasta=" + day, { headers: inspector });
+        expect(included.status()).toBe(200);
+        expect(await included.json()).toMatchObject({ items: expect.arrayContaining([expect.objectContaining({ id })]) });
+        const excluded = await request.get(path + "?hasta=2020-01-01", { headers: inspector });
+        expect(excluded.status()).toBe(200);
+        expect(await excluded.json()).toMatchObject({ items: [] });
+      }
+    }
+  } finally {
+    const restored = await request.post(endpoint("/__fixture/citizen"), { data: { resetAccess: true } });
+    expect(restored.status()).toBe(204);
+  }
 });

@@ -1,4 +1,5 @@
 import { randomUUID } from "node:crypto";
+import { reportIds } from "./section-c-reports.mjs";
 
 const ids = {
   center: "10000000-0000-4000-8000-000000000001",
@@ -15,10 +16,19 @@ const fixtureInspector = {
   nombre: "Inspector de demostración", celular: "", rol: "Inspector", permisos: [],
   centroId: center.id, activo: true, version: 1, archivadoUtc: null, cedula: null,
 };
-export const fixtureInspectors = [fixtureInspector, {
+const fixtureInspectors = [fixtureInspector, {
   ...fixtureInspector, id: "10000000-0000-4000-8000-000000000004",
   correo: "inspector-ajeno@example.invalid", nombre: "Segundo inspector de demostración",
 }];
+const managedUser = { id: reportIds.inspector, correo: "manuela@example.invalid", nombre: "Manuela Prueba", celular: "",
+  rol: "Ciudadano", permisos: [], centroId: null, activo: true, version: 1, archivadoUtc: null, cedula: "900-0000100-1" };
+export const managedUsers = [managedUser, ...fixtureInspectors];
+const initialManagedUsers = managedUsers.map((user) => ({ ...user }));
+
+export function resetManagedUsers() {
+  managedUsers.forEach((user, index) => Object.assign(user, initialManagedUsers[index]));
+}
+
 const catalogs = {
   marcas: [{ id: ids.brand, nombre: "Marca E2E", padreId: null }],
   modelos: [{ id: ids.model, nombre: "Modelo E2E", padreId: ids.brand }],
@@ -56,9 +66,26 @@ const fail = (status, codigo) => ({ status, codigo });
 const notFound = () => fail(404, "RECURSO_NO_ENCONTRADO");
 const severityCounts = { Leve: "l", Mediano: "md", Grave: "g" };
 
-function idempotencyKey(request, user) {
+function idempotencyKey(request, url, user) {
   const key = request.headers["idempotency-key"];
-  return typeof key === "string" && key.trim() && key.length <= 128 ? `${user.id}:${key}` : null;
+  return typeof key === "string" && key.trim() && key.length <= 128
+    ? JSON.stringify([user.id, request.method, url.pathname, key]) : null;
+}
+
+export function hasPendingAssignments(inspectorId) {
+  return [...appointments.values()].some((item) =>
+    item.inspectorId === inspectorId && (item.estado === "CONFIRMADA" || item.estado === "EN_INSPECCION"));
+}
+
+const districtDay = new Intl.DateTimeFormat("sv-SE", { timeZone: "America/Santo_Domingo", dateStyle: "short" });
+
+function inspectionDateFilter(query) {
+  const from = query.get("desde");
+  const through = query.get("hasta");
+  return ({ inicioUtc }) => {
+    const day = districtDay.format(new Date(inicioUtc));
+    return (!from || day >= from) && (!through || day <= through);
+  };
 }
 
 function validDefect(defect) {
@@ -107,7 +134,7 @@ export async function sectionA(request, url, user, readJson) {
     if (!appointment) return notFound();
     if (!inScope(appointment)) return denied();
     if (appointment.estado !== "CONFIRMADA") return fail(409, "CITA_INICIADA");
-    const inspector = fixtureInspectors.find((person) => person.id === inspectorId);
+    const inspector = managedUsers.find((person) => person.id === inspectorId);
     if (!inspector || inspector.rol !== "Inspector" || !inspector.activo || inspector.archivadoUtc
       || inspector.centroId !== appointment.centroId) {
       return fail(400, "SOLICITUD_INVALIDA");
@@ -122,7 +149,7 @@ export async function sectionA(request, url, user, readJson) {
     if (!appointment) return notFound();
     const vehicle = vehicles.get(appointment.vehiculoId);
     if (!assigned(appointment) || !vehicle || vehicle.archivadoUtc) return denied();
-    const startKey = idempotencyKey(request, user);
+    const startKey = idempotencyKey(request, url, user);
     if (!startKey) return fail(400, "SOLICITUD_INVALIDA");
     const previous = inspectionStarts.get(startKey);
     if (previous) return previous.citaId === citaId ? previous.reply : fail(409, "IDEMPOTENCIA_CONFLICTO");
@@ -148,7 +175,7 @@ export async function sectionA(request, url, user, readJson) {
     if (!assigned(entry.appointment)) return denied();
     const { versionEsperada, defectos } = await readJson(request);
     if (!Number.isSafeInteger(versionEsperada) || versionEsperada < 0) return fail(400, "SOLICITUD_INVALIDA");
-    const closeKey = closing ? idempotencyKey(request, user) : null;
+    const closeKey = closing ? idempotencyKey(request, url, user) : null;
     if (closing && !closeKey) return fail(400, "SOLICITUD_INVALIDA");
     const previous = inspectionClosures.get(closeKey);
     if (previous) return previous.id === id && previous.versionEsperada === versionEsperada
@@ -184,6 +211,7 @@ export async function sectionA(request, url, user, readJson) {
     }
     const status = url.searchParams.get("estado");
     const items = [...inspections.values()].filter(canReadInspection).map(({ inspection }) => inspection)
+      .filter(inspectionDateFilter(url.searchParams))
       .filter((item) => !status || item.estado === status)
       .sort((a, b) => b.inicioUtc.localeCompare(a.inicioUtc) || a.id.localeCompare(b.id));
     return ok(paginate(items, url.searchParams));
@@ -200,9 +228,11 @@ export async function sectionA(request, url, user, readJson) {
     const authorized = own(vehicle) || (authorizedStaff && [...appointments.values()]
       .some((item) => item.vehiculoId === id && inScope(item)));
     if (!authorized) return denied();
+    if (scenario === "HISTORIAL_INVALIDO") return ok({ items: [null] });
     const status = url.searchParams.get("estado");
     const result = url.searchParams.get("resultado");
     const items = [...inspections.values()].filter(canReadInspection).map(({ inspection }) => inspection)
+      .filter(inspectionDateFilter(url.searchParams))
       .filter((item) => item.vehiculoId === id && item.estado === "CERRADA"
         && (!status || status === item.estado) && (!result || result === item.resultado))
       .sort((a, b) => b.cierreUtc.localeCompare(a.cierreUtc) || a.id.localeCompare(b.id));
@@ -212,8 +242,12 @@ export async function sectionA(request, url, user, readJson) {
     const offset = cursor ? items.findIndex((item) => item.id === cursor) + 1 : (pagina - 1) * size;
     if (cursor && offset === 0) return fail(400, "CURSOR_INVALIDO");
     const page = items.slice(offset, offset + size);
-    return ok({ items: page, pagina: cursor ? null : pagina,
-      siguienteCursor: items.length > offset + size ? page.at(-1).id : null });
+    return ok({
+      items: page.map(({ id, cierreUtc, resultado, versionReglas, centroId, inspeccionAnteriorId, m, l, md, g }) =>
+        ({ id, cierreUtc, resultado, versionReglas, centroId, inspeccionAnteriorId, m, l, md, g })),
+      pagina: cursor ? null : pagina,
+      siguienteCursor: items.length > offset + size ? page.at(-1).id : null,
+    });
   }
   if (user.rol === "Inspector" && resource === "vehiculos" && id && !extra && method === "GET") {
     const vehicle = vehicles.get(id);

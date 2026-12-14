@@ -1,8 +1,8 @@
 import { createServer } from "node:http";
 import { randomUUID } from "node:crypto";
 import { setTimeout } from "node:timers/promises";
-import { fixtureInspectors, resetCitizen, sectionA, setCitizenOutcome } from "./section-a.mjs";
-import { managedUser, personas, sectionC } from "./section-c.mjs";
+import { managedUsers, resetCitizen, resetManagedUsers, sectionA, setCitizenOutcome } from "./section-a.mjs";
+import { personas, resetAccessEvents, sectionC } from "./section-c.mjs";
 
 const sessions = new Map();
 const refreshTokens = new Map();
@@ -10,8 +10,6 @@ const roles = {
   "ciudadano@example.invalid": "Ciudadano",
   "admin@example.invalid": "Administrador",
   "lock-c@example.invalid": "Ciudadano",
-  [managedUser.correo]: managedUser.rol,
-  ...Object.fromEntries(fixtureInspectors.map((inspector) => [inspector.correo, inspector.rol])),
   ...Object.fromEntries(Object.keys(personas).map((correo) => [correo, "Administrador"])),
 };
 const lockClock = { now: 0, until: 0, count: 0, password: "Fixture123" };
@@ -60,7 +58,15 @@ const server = createServer(async (request, response) => {
     const actor = session?.actor;
     const unusable = actor && sessionUnavailable(actor);
 
-    if (route === "POST /__fixture/citizen") { resetCitizen((await readJson(request)).scenario); return empty(response, 204); }
+    if (route === "POST /__fixture/citizen") {
+      const { scenario, resetAccess } = await readJson(request);
+      resetCitizen(scenario);
+      if (resetAccess) {
+        resetManagedUsers();
+        resetAccessEvents();
+      }
+      return empty(response, 204);
+    }
     if (route === "POST /__fixture/citizen-outcome") {
       const { id, estado } = await readJson(request);
       setCitizenOutcome(id, estado);
@@ -100,6 +106,7 @@ const server = createServer(async (request, response) => {
     }
     if (route === "POST /api/auth/login") {
       const { correo, contrasena } = await readJson(request);
+      const managed = managedUsers.find((user) => user.correo === correo);
       if (correo === "lock-c@example.invalid") {
         if (lockClock.now < lockClock.until) {
           return problem(response, 429, "CUENTA_BLOQUEADA", Math.ceil((lockClock.until - lockClock.now) / 1000));
@@ -110,11 +117,10 @@ const server = createServer(async (request, response) => {
           return problem(response, 401, "CREDENCIALES_INVALIDAS");
         }
         lockClock.count = 0;
-      } else if (contrasena !== "Fixture123" || !Object.hasOwn(roles, correo)) {
+      } else if (contrasena !== "Fixture123" || (!managed && !Object.hasOwn(roles, correo))) {
         return problem(response, 401, "CREDENCIALES_INVALIDAS");
       }
       const rol = roles[correo];
-      const managed = [managedUser, ...fixtureInspectors].find((user) => user.correo === correo);
       if (managed) {
         if (!managed.activo || managed.archivadoUtc) return problem(response, 401, "CREDENCIALES_INVALIDAS");
         return json(response, 200, issue({ user: managed, inactiveMs: 0, refreshes: 0, activity: 0, revoked: false }));
