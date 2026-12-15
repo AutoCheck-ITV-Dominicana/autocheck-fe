@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { z } from "zod";
 import { notFound } from "next/navigation";
 import { ArrowLeft, CarFront, CheckCircle2, ChevronRight, ClipboardList, Clock3, ShieldAlert } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
@@ -16,6 +17,23 @@ import { dominicanDateTime } from "@/shared/dates/dominican";
 const historyPath = "/ciudadano/historial";
 const inspectionPath = "/ciudadano/inspecciones/";
 const pageSize = 20;
+const count = z.number().int().nonnegative();
+const vehicleHistorySchema = z.object({
+  items: z.array(z.object({
+    id: inspectionIdSchema,
+    cierreUtc: z.iso.datetime({ offset: true }).nullable(),
+    resultado: z.enum(["Aprobado", "Rechazado"]).nullable(),
+    versionReglas: z.string(),
+    centroId: inspectionIdSchema,
+    inspeccionAnteriorId: inspectionIdSchema.nullable(),
+    m: count,
+    l: count,
+    md: count,
+    g: count,
+  })).max(pageSize),
+  pagina: z.number().int().positive().nullable().optional(),
+  siguienteCursor: z.string().min(1).max(1024).nullable().optional(),
+});
 const linkStyle = "inline-flex min-h-11 items-center gap-1.5 font-semibold underline";
 
 function pageNumber(value: string | string[] | undefined) {
@@ -116,7 +134,8 @@ export async function VehicleHistory({ params, searchParams }: PageProps<"/ciuda
     params: { id },
     query: { cursor: marker, estado: "CERRADA", resultado: filter, ...(marker ? {} : { pagina: page }), tamano: pageSize },
   });
-  const history = response?.ok ? response.body : null;
+  const parsed = response?.ok ? vehicleHistorySchema.safeParse(response.body) : null;
+  const history = parsed?.success ? parsed.data : null;
   // Older backend branches return only items and ignore the result filter.
   const paginatedByOffset = history !== null && !Object.hasOwn(history, "siguienteCursor");
   const inspections = history?.items.filter((item) => !filter || item.resultado === filter) ?? [];
@@ -154,7 +173,9 @@ export async function VehicleHistory({ params, searchParams }: PageProps<"/ciuda
             Siguiente página
           </Link>}
       </nav>
-    </> : <AlertBanner variant="error">{portalError(response?.ok ? null : response)}</AlertBanner>}
+    </> : <AlertBanner variant="error">{response?.ok
+      ? "No se pudo cargar el historial de inspecciones. Inténtalo de nuevo."
+      : portalError(response)}</AlertBanner>}
   </>;
 }
 

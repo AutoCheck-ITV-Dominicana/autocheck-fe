@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { z } from "zod";
 import { ArrowLeft, CalendarCheck, CarFront, Search, UserCheck } from "lucide-react";
 import { ActionForm } from "@/components/ui/action-form";
 import { Badge } from "@/components/ui/badge";
@@ -83,23 +84,53 @@ export async function Users({ search }: { search: Search }) {
   </>;
 }
 
+const inspectorPage = z.object({
+  pagina: z.number().int(),
+  items: z.array(z.object({
+    id: uuid,
+    nombre: z.string(),
+    centroId: uuid.nullable(),
+    rol: z.enum(roles),
+    activo: z.boolean(),
+    archivadoUtc: z.string().nullable(),
+  })).max(pageSize),
+});
+
+async function listActiveInspectors() {
+  const inspectors = new Map<string, z.infer<typeof inspectorPage>["items"][number]>();
+  for (let pagina = 1; pagina <= 500_000; pagina++) {
+    const result = await portalRequest("GET /api/usuarios", {
+      query: { rol: "Inspector", activo: true, pagina, tamano: pageSize },
+    });
+    if (!result?.ok) return null;
+    const parsed = inspectorPage.safeParse(result.body);
+    if (!parsed.success || parsed.data.pagina !== pagina) return null;
+    const { items } = parsed.data;
+    const seen = inspectors.size;
+    for (const inspector of items) inspectors.set(inspector.id, inspector);
+    if (items.length && inspectors.size === seen) return null;
+    if (items.length < pageSize) break;
+  }
+  return [...inspectors.values()].filter(person => person.rol === "Inspector" && person.activo && !person.archivadoUtc);
+}
+
 export async function Assignments({ search }: { search: Search }) {
   const admin = await adminAccess("centros.gestionar");
   if (!admin) return <AlertBanner variant="error">Sesión no disponible.</AlertBanner>;
   const page = pageIndex(search.pagina);
   const canListUsers = admin.permisos.includes("usuarios.gestionar");
-  const [appointments, inspectors] = await Promise.all([
-    portalRequest("GET /api/citas", { query: { estado: "CONFIRMADA", pagina: page, tamano: pageSize } }),
-    canListUsers ? portalRequest("GET /api/usuarios", { query: { rol: "Inspector", activo: true, tamano: pageSize } }) : null,
-  ]);
+  const appointments = await portalRequest("GET /api/citas", { query: { estado: "CONFIRMADA", pagina: page, tamano: pageSize } });
+  const inspectors = canListUsers && appointments?.ok && appointments.body.items.length > 0
+    ? await listActiveInspectors() : null;
   return <>
     <PageHeader title="Asignación de citas" description="Selecciona un inspector activo del mismo centro de la cita." />
     {search.asignada === "1" && <AlertBanner>Inspector asignado.</AlertBanner>}
     {appointments?.ok ? <>
       {appointments.body.items.length ? <div className="grid items-start gap-4 lg:grid-cols-2">
         {appointments.body.items.map(cita => {
-          const options = inspectors?.ok ? inspectors.body.items.filter(person => person.centroId === cita.centroId) : [];
-          return <Card key={cita.id} className="space-y-3 border-s-4 border-s-brand-primary">
+          const options = inspectors?.filter(person => person.centroId === cita.centroId) ?? [];
+          const currentInspector = options.find(person => person.id === cita.inspectorId);
+          return <Card key={cita.id} role="group" aria-label={`Cita ${cita.id}`} className="space-y-3 border-s-4 border-s-brand-primary">
             <div className="flex items-center justify-between gap-2">
               <h2 className="flex items-center gap-2 text-lg font-bold text-primary">
                 <CalendarCheck className="size-4 text-brand-primary" aria-hidden /> {dominicanDateTime(cita.inicioUtc)}
@@ -108,15 +139,20 @@ export async function Assignments({ search }: { search: Search }) {
             <p className="font-mono text-xs text-muted">Referencia {cita.id}</p>
             <p className="flex items-center gap-1.5 text-sm font-medium text-primary">
               <UserCheck className="size-4 text-brand-accent" aria-hidden />
-              {cita.inspectorId ? "Inspector asignado" : "Pendiente de asignación"}
+              {currentInspector ? `Inspector asignado: ${currentInspector.nombre}` : cita.inspectorId ? "Inspector asignado" : "Pendiente de asignación"}
             </p>
-            <ActionForm action={assignInspector.bind(null, cita.id)} submit="Asignar inspector">
-              <label className="block space-y-1"><span className="text-xs font-semibold text-muted">{options.length ? "Inspector" : "Identificador del inspector"}</span>
-                {options.length ? <Select name="inspectorId" defaultValue={options.some(item => item.id === cita.inspectorId) ? cita.inspectorId! : ""} required>
-                  <option value="">Selecciona un inspector</option>{options.map(item => <option value={item.id} key={item.id}>{item.nombre}</option>)}
-                </Select> : <Input name="inspectorId" defaultValue={cita.inspectorId ?? ""} required maxLength={36} />}
-              </label>
-            </ActionForm>
+            {inspectors && !options.length ? <p className="text-sm text-muted">Este centro no tiene inspectores activos.</p> : (
+              <ActionForm action={assignInspector.bind(null, cita.id)} submit="Asignar inspector">
+                {inspectors ? <LabeledControl label="Inspector">
+                  <Select name="inspectorId" defaultValue={currentInspector?.id ?? ""} required>
+                    <option value="">Selecciona un inspector</option>
+                    {options.map(item => <option value={item.id} key={item.id}>{item.nombre}</option>)}
+                  </Select>
+                </LabeledControl> : <LabeledControl label="Identificador del inspector">
+                  <Input name="inspectorId" defaultValue={cita.inspectorId ?? ""} required maxLength={36} />
+                </LabeledControl>}
+              </ActionForm>
+            )}
           </Card>;
         })}
       </div> : <EmptyState message="No hay citas confirmadas para asignar." />}

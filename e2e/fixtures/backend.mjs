@@ -1,22 +1,24 @@
 import { createServer } from "node:http";
 import { randomUUID } from "node:crypto";
 import { setTimeout } from "node:timers/promises";
-import { resetCitizen, sectionA, setCitizenOutcome } from "./section-a.mjs";
-import { managedUser, personas, sectionC } from "./section-c.mjs";
+import { managedUsers, resetCitizen, resetManagedUsers, sectionA, setCitizenOutcome } from "./section-a.mjs";
+import { personas, resetAccessEvents, sectionC } from "./section-c.mjs";
 
 const sessions = new Map();
 const refreshTokens = new Map();
 const roles = {
   "ciudadano@example.invalid": "Ciudadano",
-  "inspector@example.invalid": "Inspector",
   "admin@example.invalid": "Administrador",
   "lock-c@example.invalid": "Ciudadano",
-  [managedUser.correo]: managedUser.rol,
   ...Object.fromEntries(Object.keys(personas).map((correo) => [correo, "Administrador"])),
 };
 const lockClock = { now: 0, until: 0, count: 0, password: "Fixture123" };
-const centroId = "00000000-0000-4000-8000-000000000001";
+const citizenId = randomUUID();
 const certificadoId = "00000000-0000-4000-8000-000000000002";
+
+function sessionUnavailable(actor) {
+  return actor.inactiveMs >= 60 * 60 * 1000 || actor.revoked || !actor.user.activo || Boolean(actor.user.archivadoUtc);
+}
 
 function issue(actor) {
   const accessToken = randomUUID();
@@ -54,9 +56,17 @@ const server = createServer(async (request, response) => {
     const token = request.headers.authorization?.match(/^Bearer (.+)$/)?.[1];
     const session = sessions.get(token);
     const actor = session?.actor;
-    const unusable = actor && (actor.inactiveMs >= 60 * 60 * 1000 || actor.revoked);
+    const unusable = actor && sessionUnavailable(actor);
 
-    if (route === "POST /__fixture/citizen") { resetCitizen((await readJson(request)).scenario); return empty(response, 204); }
+    if (route === "POST /__fixture/citizen") {
+      const { scenario, resetAccess } = await readJson(request);
+      resetCitizen(scenario);
+      if (resetAccess) {
+        resetManagedUsers();
+        resetAccessEvents();
+      }
+      return empty(response, 204);
+    }
     if (route === "POST /__fixture/citizen-outcome") {
       const { id, estado } = await readJson(request);
       setCitizenOutcome(id, estado);
@@ -96,6 +106,7 @@ const server = createServer(async (request, response) => {
     }
     if (route === "POST /api/auth/login") {
       const { correo, contrasena } = await readJson(request);
+      const managed = managedUsers.find((user) => user.correo === correo);
       if (correo === "lock-c@example.invalid") {
         if (lockClock.now < lockClock.until) {
           return problem(response, 429, "CUENTA_BLOQUEADA", Math.ceil((lockClock.until - lockClock.now) / 1000));
@@ -106,17 +117,18 @@ const server = createServer(async (request, response) => {
           return problem(response, 401, "CREDENCIALES_INVALIDAS");
         }
         lockClock.count = 0;
-      } else if (contrasena !== "Fixture123" || !Object.hasOwn(roles, correo)) {
+      } else if (contrasena !== "Fixture123" || (!managed && !Object.hasOwn(roles, correo))) {
         return problem(response, 401, "CREDENCIALES_INVALIDAS");
       }
       const rol = roles[correo];
-      if (correo === managedUser.correo) {
-        return json(response, 200, issue({ user: { ...managedUser }, inactiveMs: 0, refreshes: 0, activity: 0, revoked: false }));
+      if (managed) {
+        if (!managed.activo || managed.archivadoUtc) return problem(response, 401, "CREDENCIALES_INVALIDAS");
+        return json(response, 200, issue({ user: managed, inactiveMs: 0, refreshes: 0, activity: 0, revoked: false }));
       }
       const user = {
-        id: randomUUID(), correo, nombre: "Fixture", celular: "", rol,
-        permisos: rol === "Administrador" ? ["auditoria.consultar"] : [],
-        centroId: rol === "Inspector" ? centroId : null, activo: true, version: 1, archivadoUtc: null,
+        id: correo === "ciudadano@example.invalid" ? citizenId : randomUUID(), correo, nombre: "Fixture", celular: "", rol,
+        permisos: correo === "admin@example.invalid" ? ["auditoria.consultar", "centros.gestionar", "usuarios.gestionar"] : [],
+        centroId: null, activo: true, version: 1, archivadoUtc: null,
         ...personas[correo],
       };
       return json(response, 200, issue({ user, inactiveMs: 0, refreshes: 0, activity: 0, revoked: false }));
@@ -124,7 +136,7 @@ const server = createServer(async (request, response) => {
     if (route === "POST /api/auth/refresh") {
       const { refreshToken } = await readJson(request);
       const current = refreshTokens.get(refreshToken);
-      if (!current || current.revoked || current.inactiveMs >= 60 * 60 * 1000) {
+      if (!current || sessionUnavailable(current)) {
         return problem(response, 401, "SESION_EXPIRADA");
       }
       refreshTokens.delete(refreshToken);
@@ -189,6 +201,7 @@ const server = createServer(async (request, response) => {
     if (section) {
       if (section.status === 204) return empty(response, 204);
       if (section.codigo) return problem(response, section.status, section.codigo, undefined, section.detail);
+      if (section.location) response.setHeader("Location", section.location);
       return json(response, section.status, section.body);
     }
     return problem(response, 404, "SOLICITUD_RECHAZADA");

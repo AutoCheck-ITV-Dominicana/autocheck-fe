@@ -1,7 +1,7 @@
 import Link from "next/link";
 import {
   Activity, BarChart3, Building2, CalendarCheck, CheckCircle2,
-  ClipboardCheck, ShieldAlert, ShieldCheck, UsersRound,
+  ShieldAlert, ShieldCheck, UsersRound,
 } from "lucide-react";
 import { AlertBanner } from "@/components/ui/feedback";
 import { ActionLink } from "@/components/ui/controls";
@@ -90,7 +90,6 @@ export async function AdminDashboard() {
     : null;
   const links = [
     { allowed: admin.permisos.includes("centros.gestionar"), href: "/admin/centros", title: "Centros y rampas", text: "Configura la operación y los horarios.", icon: Building2 },
-    { allowed: admin.permisos.includes("centros.gestionar"), href: "/admin/citas", title: "Asignación de citas", text: "Organiza el trabajo del centro.", icon: CalendarCheck },
     { allowed: admin.permisos.includes("usuarios.gestionar"), href: "/admin/usuarios", title: "Usuarios y roles", text: "Gestiona los accesos asignados.", icon: UsersRound },
     { allowed: admin.permisos.includes("auditoria.consultar"), href: "/admin/reportes", title: "Reportes y alertas", text: "Consulta los resultados consolidados.", icon: BarChart3 },
     { allowed: admin.permisos.includes("auditoria.consultar") && admin.centroId === null, href: "/admin/auditoria", title: "Auditoría", text: "Revisa los eventos operativos.", icon: ShieldCheck },
@@ -98,9 +97,14 @@ export async function AdminDashboard() {
   return <>
     <Card className="flex flex-wrap items-center justify-between gap-4 bg-gradient-to-r from-surface-elevated to-surface-soft">
       <PageHeader title="Área administrativa" description={admin.centroId ? "Resumen operativo de tu centro." : "Resumen nacional de operaciones · INTRANT."} />
-      {hasAdminAccess(admin, sectionAccess.reports) && (
-        <ActionLink secondary href="/admin/reportes?vista=alertas"><ShieldAlert className="size-4" aria-hidden /> Ver alertas</ActionLink>
-      )}
+      <div className="flex flex-wrap gap-2">
+        {hasAdminAccess(admin, sectionAccess.centers) && (
+          <ActionLink href="/admin/citas"><CalendarCheck className="size-4" aria-hidden /> Asignar citas</ActionLink>
+        )}
+        {hasAdminAccess(admin, sectionAccess.reports) && (
+          <ActionLink secondary href="/admin/reportes?vista=alertas"><ShieldAlert className="size-4" aria-hidden /> Ver alertas</ActionLink>
+        )}
+      </div>
     </Card>
     {metrics?.ok ? <>
       <MetricsCards metrics={metrics.body} />
@@ -116,7 +120,7 @@ export async function AdminDashboard() {
         </div>
         <div className="pt-1 text-xs font-semibold text-brand-primary">
           <Link href={link.href} className="inline-flex items-center gap-1 hover:underline">
-            {link.icon === Building2 ? <Activity className="size-3.5" aria-hidden /> : link.icon === CalendarCheck ? <ClipboardCheck className="size-3.5" aria-hidden /> : <CheckCircle2 className="size-3.5" aria-hidden />} Abrir módulo
+            {link.icon === Building2 ? <Activity className="size-3.5" aria-hidden /> : <CheckCircle2 className="size-3.5" aria-hidden />} Abrir módulo
           </Link>
         </div>
       </Card>;

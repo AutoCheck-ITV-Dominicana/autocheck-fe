@@ -180,8 +180,8 @@ test("cada entrada protegida exige sesión ante acceso directo", async ({ page }
 
 for (const { account, path, heading, rol, permisos, centroId } of [
   { account: "ciudadano", path: "/ciudadano", heading: "Área ciudadana", rol: "Ciudadano", permisos: [], centroId: null },
-  { account: "inspector", path: "/inspector", heading: "Área de inspección", rol: "Inspector", permisos: [], centroId: "00000000-0000-4000-8000-000000000001" },
-  { account: "admin", path: "/admin", heading: "Área administrativa", rol: "Administrador", permisos: ["auditoria.consultar"], centroId: null },
+  { account: "inspector", path: "/inspector", heading: "Área de inspección", rol: "Inspector", permisos: [], centroId: "10000000-0000-4000-8000-000000000001" },
+  { account: "admin", path: "/admin", heading: "Área administrativa", rol: "Administrador", permisos: ["auditoria.consultar", "centros.gestionar", "usuarios.gestionar"], centroId: null },
 ]) {
   test("el perfil " + rol + " accede a su área y se rechaza otra", async ({ page }) => {
     await login(page, account);
