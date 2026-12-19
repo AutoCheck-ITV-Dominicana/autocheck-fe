@@ -79,3 +79,18 @@ El contraste de los límites de formulario y la distinción entre datos reales y
 Se consultaron el HTML 7421688765282220352 y la captura e63605bc33484cc49b6e543ba9166f82 del tablero nacional dd1dba05e503435da645d879513badd2. La pantalla conserva la jerarquía de encabezado, métricas y alertas. La acción primaria de la maqueta aparece en la barra lateral. El producto ubica «Asignar citas» en el encabezado del panel y exige el permiso de gestión de centros.
 
 En Chromium con API simulada se verificaron el objetivo de 44 × 44 px de «Asignar citas» a 390, 768, 1024 y 1440 px, su activación con Enter y el contraste de la acción y la tarjeta de asignación mediante axe. El selector y el botón de la tarjeta tienen al menos 44 px de alto.
+
+## Revisión de catálogo vehicular — PR #15 (19/12/2026)
+
+Se consultó el proyecto 11913831292782401288 y se revisaron los HTML de las referencias siguientes. Las capturas del tablero ciudadano, validación de inspector y consulta administrativa confirman la jerarquía de identificación del vehículo y la distribución de tarjetas.
+
+| Pantalla | ID de pantalla | Archivo HTML |
+| --- | --- | --- |
+| Tablero ciudadano | e431bb3b0b464651b56f9e04e7dac8de | 7214092633840263831 |
+| Selección tipo de cita | 4c4714e1f918496f98dd0c2954e448c6 | 2568326809875499657 |
+| Detalle de cita | 6e4d1551936d493c9eb3e4fe4fdf90b6 | 13629175924000037703 |
+| Historial de citas | 3896f5b48d104d86a10853401c452ceb | 17224780653925074299 |
+| Validación de vehículo | 6bc976ded81948d4b9e6180e2ea785ff | 3904806019154861037 |
+| Búsqueda administrativa | 6b402c2cf9e441a7ae8f7c76e9c12e86 | 1213177697283472879 |
+
+El delta de catálogo conserva las tarjetas, tablas, controles y etiquetas del sistema de diseño. El registro y las solicitudes de catálogo carecen de un prototipo específico, por lo que se verificaron con los primitivos compartidos. La regresión local Chromium cubrió búsqueda sin coincidencias, reenvío de solicitud, conservación de la página de solicitudes, alta, edición y archivo. Queda pendiente la comparación visual del registro en todos los anchos y la comprobación en hardware táctil real.
