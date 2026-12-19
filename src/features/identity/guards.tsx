@@ -51,6 +51,8 @@ async function RoleLayout({ role, children }: { role: Rol; children: ReactNode }
     ] : [],
     ...hasAdminAccess(profile, sectionAccess.users) ? [{ label: "Usuarios y roles", href: "/admin/usuarios", icon: "users" as const }] : [],
     { label: "Buscar vehículo", href: "/admin/vehiculos", icon: "search" },
+    ...hasAdminAccess(profile, sectionAccess.vehicleCatalog)
+      ? [{ label: "Catálogo vehicular", href: "/admin/catalogo-vehicular", icon: "vehicles" as const }] : [],
     ...hasAdminAccess(profile, sectionAccess.reports) ? [{ label: "Reportes y alertas", href: "/admin/reportes", icon: "reports" as const }] : [],
     ...hasAdminAccess(profile, sectionAccess.audit) ? [{ label: "Auditoría", href: "/admin/auditoria", icon: "audit" as const }] : [],
     ...hasAdminAccess(profile, sectionAccess.rules)

@@ -76,12 +76,33 @@ test("portal ciudadano registra vehículo, consulta disponibilidad, confirma y c
   expect(await appointment.json()).toMatchObject({ estado: "CANCELADA", vehiculoId: carId });
 });
 
-test("administración crea un centro y su rampa, configura horarios y consulta reportes", async ({ page, request }) => {
+test("administración registra opciones vehiculares, configura un centro y consulta reportes", async ({ page, request }) => {
   test.setTimeout(100000);
   const headers = await authorize(request, "admin");
   await loginPage(page, "admin", true);
   await expect(page.getByRole("heading", { name: "Área administrativa" })).toBeVisible();
   const nav = page.getByRole("navigation", { name: "Portal" });
+  await nav.getByRole("link", { name: "Catálogo vehicular" }).click();
+  await expect(page.getByRole("heading", { name: "Catálogo vehicular" })).toBeVisible();
+  const suffix = randomUUID().slice(0, 8);
+  const brand = "Marca web " + suffix;
+  const model = "Modelo web " + suffix;
+  const color = "Caoba " + suffix;
+  const type = page.getByRole("combobox", { name: "Tipo de opción" });
+  const saveOption = page.getByRole("button", { name: "Registrar opción" });
+  await page.getByRole("textbox", { name: "Nombre de la marca" }).fill(brand);
+  await saveOption.click();
+  await expect(page.getByText("«" + brand + "» ya está disponible en marcas.")).toBeVisible();
+  await type.selectOption("modelos");
+  await page.getByRole("textbox", { name: "Buscar marca" }).fill(brand);
+  await page.getByRole("combobox", { name: "Marca del modelo" }).selectOption({ label: brand });
+  await page.getByRole("textbox", { name: "Nombre del modelo" }).fill(model);
+  await saveOption.click();
+  await expect(page.getByText("«" + model + "» ya está disponible en modelos.")).toBeVisible();
+  await type.selectOption("colores");
+  await page.getByRole("textbox", { name: "Nombre del color" }).fill(color);
+  await saveOption.click();
+  await expect(page.getByText("«" + color + "» ya está disponible en colores.")).toBeVisible();
   await nav.getByRole("link", { name: "Centros y rampas" }).click();
   await page.getByRole("link", { name: "Agregar centro" }).click();
   const center = "Centro web " + randomUUID().slice(0, 8);

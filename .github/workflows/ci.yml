@@ -76,7 +76,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: EAVicioso/autocheck-api
-          ref: 4af09faabb1b743dfa27ed56f135f2fe2a373ce1
+          ref: 2737404d4cd87c915de58a2e6e65c1d714e5218b
           path: .ci/autocheck-api
           token: ${{ secrets.AUTOCHECK_API_READ_TOKEN || github.token }}
           persist-credentials: false

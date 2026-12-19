@@ -15,3 +15,9 @@ describe("autorización granular", () => {
     expect(hasAdminAccess({ ...admin, rol: "Inspector" }, sectionAccess.audit)).toBe(false);
   });
 });
+
+it("reserva el catálogo nacional al administrador global", () => {
+  expect(hasAdminAccess({ ...admin, permisos: [] }, sectionAccess.vehicleCatalog)).toBe(true);
+  expect(hasAdminAccess({ ...admin, centroId: "centro" }, sectionAccess.vehicleCatalog)).toBe(false);
+  expect(hasAdminAccess({ ...admin, rol: "Inspector" }, sectionAccess.vehicleCatalog)).toBe(false);
+});

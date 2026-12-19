@@ -1,6 +1,6 @@
 // Generado por npm run contract:generate desde API_CONTRACT.md.
 // Incluye las 59 rutas de negocio. Salud, OpenAPI y Scalar quedan en el handoff.
-// SHA-256 de la fuente normalizada: 6378290e42a7eb970527cb48004a89bba094573ec8dd57300dbab3e5653cb777
+// SHA-256 de la fuente normalizada: 7739d729d4e0ce948653a2d5a3ef1ddc37e9e1dbafb181f2fb00c9d57bda6471
 
 export type UUID = string
 export type Utc = string // ISO 8601 de instante
@@ -31,6 +31,7 @@ export type VehiculoInput = { matricula: string /* 1–20, ^[A-Za-z0-9-]+$ */; v
 export type Vehiculo = Omit<VehiculoInput, "version"> & { id: UUID; version: Version; archivadoUtc: Utc | null; catalogo?: VehiculoCatalogo }
 export type VehiculoCatalogo = { marcaId: UUID | null; marca: string | null; modelo: string; color: string; modeloActivo: boolean; colorActivo: boolean }
 export type CatalogoTipo = "marcas" | "modelos" | "colores" | "categorias" | "defectos-categorias-v1" | "defectos-subcategorias-v1"
+export type CatalogoEntradaInput = { tipo: "marcas" | "modelos" | "colores"; nombre: string; marcaId?: UUID }
 export type CatalogoItem = { id: UUID; nombre: string; padreId: UUID | null }
 export type SolicitudCatalogoInput = { tipo: "modelos" | "colores"; nombre: string; marcaId?: UUID | null; marca?: string | null }
 export type SolicitudCatalogo = { id: UUID; tipo: "modelos" | "colores"; nombre: string; marca: string | null; estado: "PENDIENTE" | "DISPONIBLE" | "RECHAZADA"; catalogoId: UUID | null; motivo: string | null; opcion?: CatalogoItem | null }
@@ -283,6 +284,15 @@ export interface Operations {
     success: { status: 200; body: SolicitudCatalogo; headers: { retryAfter: string | null } }
     errors: Problem
     errorCodes: Record<never, never>
+  }
+  /** CrearEntradaCatalogo · IU-03 / RS-03 */
+  "POST /api/catalogos/entradas": {
+    input: {
+    body: CatalogoEntradaInput
+    }
+    success: { status: 201; body: CatalogoItem; headers: { retryAfter: string | null } }
+    errors: Problem
+    errorCodes: { 400: "SOLICITUD_INVALIDA"; 403: "ACCESO_DENEGADO"; 409: "REGISTRO_DUPLICADO" }
   }
   /** ListarCentros · CU-12 / RAE-01 */
   "GET /api/centros": {
@@ -647,6 +657,7 @@ export const operations = {
   "GET /api/catalogos/{tipo}": {"method":"GET","path":"/api/catalogos/{tipo}","auth":"bearer","idempotent":false,"assistance":false,"success":{"200":"json"}},
   "GET /api/catalogos/solicitudes": {"method":"GET","path":"/api/catalogos/solicitudes","auth":"bearer","idempotent":false,"assistance":false,"success":{"200":"json"}},
   "POST /api/catalogos/solicitudes": {"method":"POST","path":"/api/catalogos/solicitudes","auth":"bearer","idempotent":false,"assistance":false,"success":{"200":"json"}},
+  "POST /api/catalogos/entradas": {"method":"POST","path":"/api/catalogos/entradas","auth":"bearer","idempotent":false,"assistance":false,"success":{"201":"json"}},
   "GET /api/centros": {"method":"GET","path":"/api/centros","auth":"bearer","idempotent":false,"assistance":false,"success":{"200":"json"}},
   "POST /api/centros": {"method":"POST","path":"/api/centros","auth":"bearer","idempotent":false,"assistance":false,"success":{"201":"json"}},
   "GET /api/centros/{id}": {"method":"GET","path":"/api/centros/{id}","auth":"bearer","idempotent":false,"assistance":false,"success":{"200":"json"}},
