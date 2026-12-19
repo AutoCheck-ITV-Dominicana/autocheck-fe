@@ -32,15 +32,26 @@ export function connectAvailability(centroId: UUID, invalidate: Invalidate) {
 
   // The SDK obtains current credentials through the AutoCheck session boundary.
   // Passing accessToken disables its independent Supabase Auth client.
-  const client = createClient(url, publicKey, {
-    accessToken: () => {
-      if (!isPrivate || controller.signal.aborted) return Promise.resolve(null);
-      credential ??= sessionAction("realtime", undefined, controller.signal)
-        .then(({ accessToken }) => accessToken).catch(() => null).finally(() => { credential = null; });
-      return credential;
-    },
-  });
-  const unsubscribe = subscribeAvailability(client, centroId, isPrivate, invalidate);
+  const accessToken = () => {
+    if (!isPrivate || controller.signal.aborted) return Promise.resolve(null);
+    credential ??= sessionAction("realtime", undefined, controller.signal)
+      .then(({ accessToken }) => accessToken).catch(() => null).finally(() => { credential = null; });
+    return credential;
+  };
+  const client = createClient(url, publicKey, { accessToken });
+  let unsubscribe = () => {};
+  if (isPrivate) {
+    // The first join must carry the authenticated token before Realtime evaluates RLS.
+    void accessToken().then(async (token) => {
+      if (!token || controller.signal.aborted) return;
+      await client.realtime.setAuth(token);
+      if (!controller.signal.aborted) {
+        unsubscribe = subscribeAvailability(client, centroId, true, invalidate);
+      }
+    }).catch(() => { /* REST polling remains available. */ });
+  } else {
+    unsubscribe = subscribeAvailability(client, centroId, false, invalidate);
+  }
   return () => {
     controller.abort();
     unsubscribe();

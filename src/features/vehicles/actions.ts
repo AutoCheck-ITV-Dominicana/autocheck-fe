@@ -7,7 +7,7 @@ import { rejected, type Feedback } from "@/features/citizen/forms";
 import { searchHref } from "@/core/search";
 import { RequestFailure } from "@/shared/api/deadline";
 import type { Version } from "@/shared/api/contract.generated";
-import { vehicleForm } from "./validation";
+import { catalogRequestInput, vehicleForm } from "./validation";
 
 type Edit = { id: string; version: Version };
 
@@ -49,3 +49,23 @@ export async function archiveVehicle({ id, version }: Edit): Promise<Feedback> {
   }
 }
 
+
+export async function requestCatalogOption(input: unknown): Promise<Feedback> {
+  const parsed = catalogRequestInput.safeParse(input);
+  if (!parsed.success) return rejected(400, null);
+  try {
+    const { api } = await citizenContext();
+    const result = await api.request("POST /api/catalogos/solicitudes", { body: parsed.data });
+    if (!result.ok) return rejected(result.status, result.error);
+    revalidatePath("/ciudadano/vehiculos");
+    return {
+      kind: "notice",
+      message: result.body.estado === "DISPONIBLE"
+        ? "La opción ya está disponible. Actualiza el selector o abre la solicitud en Mis vehículos."
+        : "Solicitud recibida. Puedes seguirla en Mis vehículos.",
+    };
+  } catch (error) {
+    if (!(error instanceof RequestFailure)) throw error;
+    return rejected(503, null);
+  }
+}

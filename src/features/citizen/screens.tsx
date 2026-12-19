@@ -14,7 +14,7 @@ import { AlertBanner, EmptyState } from "@/components/ui/feedback";
 import { Card, PageHeader } from "@/components/ui/layout";
 import { Pager, RecordTable } from "@/components/ui/records";
 import { DashboardVehicles, type DashboardVehicleItem } from "@/features/citizen/dashboard-vehicles";
-import { loadVehicleCatalogMaps } from "@/features/vehicles/catalogs";
+import { vehicleLabels } from "@/features/vehicles/catalogs";
 import { checkPhotoOwner } from "@/features/vehicles/photo-owner";
 import { readVehiclePhotos } from "@/features/vehicles/photo-store";
 import { VehiclePhotoPicker } from "@/features/vehicles/vehicle-photo-picker";
@@ -32,13 +32,12 @@ export const appointmentLabels = {
 
 export async function CitizenDashboard() {
   if (!await requireRole("Ciudadano")) return <AlertBanner variant="error">No se pudo validar la sesión.</AlertBanner>;
-  const [profile, vehicles, upcoming, recent, centers, catalogMaps] = await Promise.all([
+  const [profile, vehicles, upcoming, recent, centers] = await Promise.all([
     portalRequest("GET /api/usuarios/me", {}),
     portalRequest("GET /api/vehiculos", { query: { pagina: 1, tamano: 10 } }),
     upcomingAppointment(new Date(), input => portalRequest("GET /api/citas", input)),
     portalRequest("GET /api/citas", { query: { pagina: 1, tamano: 5 } }),
     portalRequest("GET /api/centros", { query: { pagina: 1, tamano: pageSize } }),
-    loadVehicleCatalogMaps(),
   ]);
 
   const centerMap = new Map(centers?.ok ? centers.body.items.map((item) => [item.id, item]) : []);
@@ -49,7 +48,7 @@ export async function CitizenDashboard() {
         matricula: vehicle.matricula,
         vin: vehicle.vin,
         anio: vehicle.anio,
-        ...catalogMaps.resolve(vehicle),
+        ...vehicleLabels(vehicle),
       }))
     : [];
 
@@ -318,9 +317,10 @@ export async function ProfileScreen({ edit = false, saved = false }: { edit?: bo
 export async function VehicleList({ search }: { search: Record<string, string | string[] | undefined> }) {
   if (!await requireRole("Ciudadano")) return <AlertBanner variant="error">No se pudo validar la sesión.</AlertBanner>;
   const page = pageIndex(search.pagina);
-  const [result, catalogMaps] = await Promise.all([
+  const requestPage = pageIndex(search.solicitudesPagina);
+  const [result, requests] = await Promise.all([
     portalRequest("GET /api/vehiculos", { query: { pagina: page, tamano: pageSize } }),
-    loadVehicleCatalogMaps(),
+    portalRequest("GET /api/catalogos/solicitudes", { query: { pagina: requestPage, tamano: pageSize } }),
   ]);
   const photos = result?.ok ? await readVehiclePhotos(result.body.items.map((vehicle) => vehicle.id)) : {};
   return <>
@@ -328,7 +328,7 @@ export async function VehicleList({ search }: { search: Record<string, string | 
     {result?.ok ? <>
       <RecordTable title="Vehículos registrados" columns={["Vehículo", "VIN", "Año", "Estado", "Acciones"]} rows={result.body.items.map((vehicle) => {
         const photo = photos[vehicle.id];
-        const meta = catalogMaps.resolve(vehicle);
+        const meta = vehicleLabels(vehicle);
         return {
           id: vehicle.id,
           cells: [
@@ -357,23 +357,37 @@ export async function VehicleList({ search }: { search: Record<string, string | 
           ],
         };
       })} />
-      <Pager path={vehiclePath} page={page} more={result.body.items.length === pageSize} />
+      <Pager path={vehiclePath} page={page} more={result.body.items.length === pageSize} filters={{ solicitudesPagina: String(requestPage) }} />
     </> : <AlertBanner variant="error">{portalError(result)}</AlertBanner>}
+    <Card className="space-y-3">
+      <h2 className="font-semibold">Solicitudes de catálogo</h2>
+      {requests?.ok ? <>
+        {requests.body.items.length === 0 && <p className="text-sm text-muted">Aún no tienes solicitudes.</p>}
+        <ul className="space-y-2">{requests.body.items.map((item) => <li key={item.id} className="flex flex-wrap items-center gap-2">
+          <span>{item.marca ? item.marca + " " : ""}{item.nombre}</span>
+          <span className="text-sm text-muted">{{ PENDIENTE: "Pendiente", DISPONIBLE: "Disponible", RECHAZADA: "Rechazada" }[item.estado]}</span>
+          {item.motivo && <span className="text-sm">{item.motivo}</span>}
+          {item.estado === "DISPONIBLE" && item.catalogoId &&
+            <ActionLink href={{ pathname: vehiclePath + "/nuevo", query: { solicitud: item.id } }}>Registrar con esta opción</ActionLink>}
+        </li>)}</ul>
+        <nav className="flex gap-3" aria-label="Páginas de solicitudes">
+          {requestPage > 1 && <Link href={{ pathname: vehiclePath, query: { pagina: page, solicitudesPagina: requestPage - 1 } }}>Anteriores</Link>}
+          {requests.body.items.length === pageSize && <Link href={{ pathname: vehiclePath, query: { pagina: page, solicitudesPagina: requestPage + 1 } }}>Siguientes</Link>}
+        </nav>
+      </> : <AlertBanner variant="error">No se pudieron consultar las solicitudes.</AlertBanner>}
+    </Card>
   </>;
 }
 
 export async function VehicleScreen({ id, saved = false }: { id: string; saved?: boolean }) {
   if (!uuid.safeParse(id).success) notFound();
   if (!await requireRole("Ciudadano")) return <AlertBanner variant="error">No se pudo validar la sesión.</AlertBanner>;
-  const [catalogMaps, detail] = await Promise.all([
-    loadVehicleCatalogMaps(),
-    portalRequest("GET /api/vehiculos/{id}", { params: { id } }),
-  ]);
+  const detail = await portalRequest("GET /api/vehiculos/{id}", { params: { id } });
   if (!detail?.ok) return <AlertBanner variant="error">{portalError(detail)}</AlertBanner>;
   const vehicle = detail.body;
   const owner = await checkPhotoOwner(vehicle, input => portalRequest("GET /api/vehiculos", input));
   const photos = owner.owned ? await readVehiclePhotos([vehicle.id]) : {};
-  const meta = catalogMaps.resolve(vehicle);
+  const meta = vehicleLabels(vehicle);
   return <>
     <Link href={vehiclePath} className="inline-flex items-center gap-1.5 text-sm font-semibold hover:underline">
       <ArrowLeft className="size-4" aria-hidden /> Volver a mis vehículos

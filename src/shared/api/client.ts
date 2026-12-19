@@ -46,14 +46,16 @@ function isProblem(value: unknown): value is Problem {
 type Bindings = { params?: Record<string, string>; query?: Record<string, string | number | bigint | boolean>; headers?: HeadersInit; body?: unknown };
 
 export function createApiClient(options: Options) {
-  const base = new URL(options.baseUrl);
+  const base = URL.parse(options.baseUrl);
   const timeoutMs = options.timeoutMs ?? 10_000;
-  if (!["https:", "http:"].includes(base.protocol) || base.username || base.password
+  if (!base || !["https:", "http:"].includes(base.protocol) || base.username || base.password
     || base.pathname !== "/" || base.search || base.hash || !Number.isInteger(timeoutMs)
     || timeoutMs < 1 || timeoutMs > 2_147_483_647) {
     throw new RequestFailure("configuration");
   }
   const fetcher = options.fetch ?? fetch;
+  const origin = base.origin;
+  const readinessUrl = new URL("/health/ready", origin);
   let refreshing: Promise<string | undefined> | undefined;
 
   function refreshOnce() {
@@ -69,7 +71,7 @@ export function createApiClient(options: Options) {
       if (!value || value === "." || value === "..") throw new TypeError("Parámetro de ruta inválido.");
       return encodeURIComponent(value);
     });
-    const url = new URL(path, base);
+    const url = new URL(path, origin);
     for (const [name, value] of Object.entries(query ?? {})) {
       if (value !== undefined) url.searchParams.set(name, String(value));
     }
@@ -154,6 +156,20 @@ export function createApiClient(options: Options) {
   }
 
   return {
+    isReady(signal?: AbortSignal) {
+      return withinDeadline(timeoutMs, signal, async (deadline) => {
+        const response = await fetcher(readinessUrl, {
+          cache: "no-store", redirect: "error", signal: deadline,
+        });
+        const media = response.headers.get("Content-Type")?.split(";", 1)[0].trim().toLowerCase();
+        if (response.status !== 200 || media !== "application/json") {
+          await response.body?.cancel();
+          return false;
+        }
+        const body: unknown = await response.json();
+        return typeof body === "object" && body !== null && "status" in body && body.status === "Ready";
+      });
+    },
     prepare,
     request<K extends BrowserOperation>(operation: K, input: Input<K>, requestOptions?: RequestOptions) {
       return prepare(operation, input)(requestOptions);

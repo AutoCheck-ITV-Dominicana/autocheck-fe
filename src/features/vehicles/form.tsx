@@ -1,6 +1,6 @@
 "use client";
 
-import { useId, useMemo, useRef, useState } from "react";
+import { useId, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Button, Input } from "@/components/ui/controls";
@@ -8,27 +8,40 @@ import { Modal } from "@/components/ui/dialog";
 import { FieldFrame, FormField } from "@/components/ui/form-field";
 import { AlertBanner } from "@/components/ui/feedback";
 import { unconfirmedChange, type Feedback } from "@/features/citizen/forms";
-import type { CatalogoItem } from "@/shared/api/contract.generated";
+import type { CatalogoItem, SolicitudCatalogoInput } from "@/shared/api/contract.generated";
+import { CatalogSearch, keepOption, useCatalogPage } from "./catalog-picker";
+import { RequestCatalogOption } from "./catalog-request";
 import { vehicleForm, type VehicleValues } from "./validation";
 import { WheelPicker } from "./wheel-picker";
 import { YearWheelPicker } from "./year-wheel-picker";
 
-export function VehicleForm({ values, brands, models, colors, save }: {
+const subscribeToHydration = () => () => {};
+const clientReady = () => true;
+const serverReady = () => false;
+
+export function VehicleForm({ values, brands, models, colors, save, requestOption }: {
   values: VehicleValues;
   brands: CatalogoItem[];
   models: CatalogoItem[];
   colors: CatalogoItem[];
+  requestOption?(input: SolicitudCatalogoInput): Promise<Feedback>;
   save(input: VehicleValues): Promise<Feedback>;
 }) {
   const brandId = useId();
   const [brand, setBrand] = useState(models.find((model) => model.id === values.modeloId)?.padreId ?? "");
+  const [pickedBrand, setPickedBrand] = useState(brands.find((item) => item.id === brand));
+  const [pickedModel, setPickedModel] = useState(models.find((item) => item.id === values.modeloId));
+  const searchable = Boolean(requestOption);
+  const hydrated = useSyncExternalStore(subscribeToHydration, clientReady, serverReady);
+  const brandPage = useCatalogPage("marcas", "", brands, searchable);
+  const modelPage = useCatalogPage("modelos", brand, models, searchable);
   const [feedback, setFeedback] = useState<Feedback>();
   const [actionError, setActionError] = useState(false);
   const { control, handleSubmit, setValue, setError, formState } = useForm({ defaultValues: values, resolver: zodResolver(vehicleForm) });
 
   const brandOptions = useMemo(
-    () => [{ value: "", label: "Selecciona una marca" }, ...brands.map((item) => ({ value: item.id, label: item.nombre }))],
-    [brands],
+    () => [{ value: "", label: "Selecciona una marca" }, ...keepOption(brandPage.items, pickedBrand).map((item) => ({ value: item.id, label: item.nombre }))],
+    [brandPage.items, pickedBrand],
   );
   const colorOptions = useMemo(
     () => [{ value: "", label: "Selecciona un color" }, ...colors.map((item) => ({ value: item.id, label: item.nombre }))],
@@ -36,10 +49,12 @@ export function VehicleForm({ values, brands, models, colors, save }: {
   );
   const modelOptions = useMemo(
     () => brand
-      ? [{ value: "", label: "Selecciona un modelo" }, ...models.filter((item) => item.padreId === brand).map((item) => ({ value: item.id, label: item.nombre }))]
+      ? [{ value: "", label: "Selecciona un modelo" }, ...keepOption(modelPage.items.filter((item) => item.padreId === brand), pickedModel).map((item) => ({ value: item.id, label: item.nombre }))]
       : [],
-    [brand, models],
+    [brand, modelPage.items, pickedModel],
   );
+
+  const disabled = formState.isSubmitting || (searchable && !hydrated);
 
   return <form noValidate className="space-y-3" onSubmit={handleSubmit(async (data) => {
     setActionError(false);
@@ -54,7 +69,7 @@ export function VehicleForm({ values, brands, models, colors, save }: {
       setActionError(true);
     }
   })}>
-    <fieldset disabled={formState.isSubmitting} className="space-y-3">
+    <fieldset disabled={disabled} className="space-y-3">
       <FormField name="matricula" label="Matrícula" control={control}>{(field) => <Input {...field} />}</FormField>
       <FormField name="vin" label="VIN" control={control}>{(field) => <Input {...field} />}</FormField>
       <FormField name="anio" label="Año" control={control}>{(field) =>
@@ -62,12 +77,14 @@ export function VehicleForm({ values, brands, models, colors, save }: {
           id={field.id}
           name={field.name}
           value={field.value}
+          disabled={disabled}
           onChange={field.onChange}
           onBlur={field.onBlur}
           aria-invalid={field["aria-invalid"]}
           aria-describedby={field["aria-describedby"]}
         />
       }</FormField>
+      {searchable && <CatalogSearch label="Buscar marca" state={brandPage} />}
       <FieldFrame id={brandId} label="Marca">{(accessibility) =>
         <WheelPicker
           id={accessibility.id}
@@ -76,15 +93,20 @@ export function VehicleForm({ values, brands, models, colors, save }: {
           downLabel="Siguiente marca"
           options={brandOptions}
           value={brand}
-          disabled={formState.isSubmitting}
+          disabled={disabled}
           aria-invalid={accessibility["aria-invalid"]}
           aria-describedby={accessibility["aria-describedby"]}
           onChange={(nextBrand) => {
+            if (nextBrand === brand) return;
             setBrand(nextBrand);
+            setPickedBrand(keepOption(brandPage.items, pickedBrand).find((item) => item.id === nextBrand));
+            setPickedModel(undefined);
+            modelPage.search("");
             setValue("modeloId", "", { shouldValidate: formState.isSubmitted });
           }}
         />
       }</FieldFrame>
+      {searchable && brand && <CatalogSearch label="Buscar modelo" state={modelPage} />}
       <FormField name="modeloId" label="Modelo" control={control}>{(field) =>
         <WheelPicker
           id={field.id}
@@ -94,9 +116,12 @@ export function VehicleForm({ values, brands, models, colors, save }: {
           downLabel="Siguiente modelo"
           options={modelOptions}
           value={field.value}
-          disabled={!brand || formState.isSubmitting}
+          disabled={!brand || disabled}
           emptyLabel="Primero selecciona una marca"
-          onChange={field.onChange}
+          onChange={(nextModel) => {
+            field.onChange(nextModel);
+            setPickedModel(keepOption(modelPage.items, pickedModel).find((item) => item.id === nextModel));
+          }}
           onBlur={field.onBlur}
           aria-invalid={field["aria-invalid"]}
           aria-describedby={field["aria-describedby"]}
@@ -111,13 +136,14 @@ export function VehicleForm({ values, brands, models, colors, save }: {
           downLabel="Siguiente color"
           options={colorOptions}
           value={field.value}
-          disabled={formState.isSubmitting}
+          disabled={disabled}
           onChange={field.onChange}
           onBlur={field.onBlur}
           aria-invalid={field["aria-invalid"]}
           aria-describedby={field["aria-describedby"]}
         />
       }</FormField>
+      {requestOption && <RequestCatalogOption brandId={brand} send={requestOption} />}
       <Button type="submit">{formState.isSubmitting ? "Guardando…" : "Guardar vehículo"}</Button>
     </fieldset>
     {feedback && <AlertBanner variant={feedback.kind}>{feedback.message}</AlertBanner>}

@@ -10,7 +10,7 @@ import { portalError, portalRequest } from "@/features/inspections/backend";
 import { inspectionIdSchema } from "@/features/inspections/defects";
 import { InspectionCounts } from "@/features/inspections/summary";
 import { CertificateRequestForm } from "@/features/certificates/request-form";
-import { loadVehicleCatalogMaps } from "@/features/vehicles/catalogs";
+import { vehicleLabels } from "@/features/vehicles/catalogs";
 import { readVehiclePhotos } from "@/features/vehicles/photo-store";
 import { dominicanDateTime } from "@/shared/dates/dominican";
 
@@ -43,12 +43,9 @@ function pageNumber(value: string | string[] | undefined) {
 export async function VehicleHistoryIndex({ searchParams }: Pick<PageProps<"/ciudadano/historial">, "searchParams">) {
   if (!await requireRole("Ciudadano")) return <AlertBanner variant="error">No se pudo validar la sesión.</AlertBanner>;
   const page = pageNumber((await searchParams).pagina);
-  const [response, catalogMaps] = await Promise.all([
-    portalRequest("GET /api/vehiculos", {
+  const response = await portalRequest("GET /api/vehiculos", {
       query: { pagina: page, tamano: pageSize, orden: "matricula", incluirArchivados: true },
-    }),
-    loadVehicleCatalogMaps(),
-  ]);
+    });
   if (!response?.ok) return <AlertBanner variant="error">{portalError(response)}</AlertBanner>;
   const { items } = response.body;
   const photos = await readVehiclePhotos(items.map((vehicle) => vehicle.id));
@@ -57,7 +54,7 @@ export async function VehicleHistoryIndex({ searchParams }: Pick<PageProps<"/ciu
     {items.length ? <ul className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
       {items.map((vehicle) => {
         const photo = photos[vehicle.id];
-        const meta = catalogMaps.resolve(vehicle);
+        const meta = vehicleLabels(vehicle);
         const vehicleTitle = meta.modeloNombre === vehicle.matricula
           ? `Vehículo ${vehicle.anio}`
           : `${meta.marcaNombre} ${meta.modeloNombre}`;

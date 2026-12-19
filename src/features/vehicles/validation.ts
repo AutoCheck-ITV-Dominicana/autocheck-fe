@@ -11,3 +11,15 @@ export const vehicleForm = z.object({
 
 export type VehicleValues = z.infer<typeof vehicleForm>;
 
+
+const catalogName = z.string().trim().min(1).max(80)
+  .refine((value) => /[\p{L}\p{N}]/u.test(value) && /^[\p{L}\p{N} .\/+()&'-]+$/u.test(value));
+
+export const catalogRequestInput = z.object({
+  tipo: z.enum(["modelos", "colores"]),
+  nombre: catalogName,
+  marcaId: z.guid().nullable().optional(),
+  marca: catalogName.nullable().optional(),
+}).refine(({ tipo, marcaId, marca }) => tipo === "modelos"
+  ? Boolean(marcaId) !== Boolean(marca)
+  : marcaId == null && marca == null);
