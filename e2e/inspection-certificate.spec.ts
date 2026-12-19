@@ -57,7 +57,7 @@ test("un defecto grave rechaza la inspección y permite agendar y cerrar la rein
     await expect(citizenPage).toHaveURL(new RegExp("anterior=" + previous));
     await expect(citizenPage.getByRole("main").getByText("Reinspección vinculada al resultado previo.", { exact: true }).filter({ visible: true })).toBeVisible();
     const slot = await freeSlot(request, citizen, futureSlot(36));
-    await citizenPage.getByRole("heading", { name: "Centro E2E", exact: true }).locator("..").getByRole("link", { name: "Seleccionar centro" }).click();
+    await citizenPage.getByRole("listitem").filter({ has: citizenPage.getByRole("button", { name: /Centro E2E/ }) }).getByRole("link", { name: "Elegir" }).click();
     await citizenPage.getByLabel("Fecha (Santo Domingo)").fill(dominicanDay(slot));
     await citizenPage.getByRole("button", { name: "Consultar horarios" }).click();
     await citizenPage.getByRole("link", { name: dominicanDateTime(slot) }).first().click();

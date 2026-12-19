@@ -6,13 +6,13 @@ export function testCedula() {
 
 export const actors = {
   citizen: { correo: "ciudadano1@example.test", contrasena: "Abc12345" },
-  inspector: { correo: "inspector1@example.test", contrasena: "Abc12345" },
+  inspector: { correo: "inspector.e2e@example.test", contrasena: "Abc12345" },
   admin: { correo: "admin1@example.test", contrasena: "Abc12345" },
 };
 export const ids = {
   center: "10000000-0000-4000-8000-000000000001",
   ramp: "10000000-0000-4000-8000-000000000002",
-  inspector: "11000000-0000-4000-8000-000000000002",
+  inspector: "11000000-0000-4000-8000-000000000011",
   model: "20000000-0000-0000-0000-000000000002",
   color: "20000000-0000-0000-0000-000000000003",
 };
