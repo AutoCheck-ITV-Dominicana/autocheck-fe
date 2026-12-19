@@ -113,12 +113,13 @@ export async function AdminDashboard() {
         )}
       </div>
     </Card>
-    {confirmedCount > 0 && (
+    {pendingCitas && !pendingCitas.ok && <AlertBanner variant="error">{portalError(pendingCitas)}</AlertBanner>}
+    {pendingCitas?.ok && (
       <Card className="flex flex-wrap items-center justify-between gap-4 border-s-4 border-s-brand-indicator bg-surface-soft/50">
         <div className="space-y-0.5">
           <p className="text-sm font-bold text-primary">
-            {confirmedCount} {confirmedCount === 1 ? "cita confirmada" : "citas confirmadas"}
-            {unassignedCount > 0 ? ` · ${unassignedCount} ${unassignedCount === 1 ? "pendiente de asignar" : "pendientes de asignar"}` : " · Todas asignadas"}
+            {confirmedCount} {confirmedCount === 1 ? "cita confirmada" : "citas confirmadas"} {confirmedCount === 20 ? "(primera página)" : ""}
+            {unassignedCount > 0 ? ` · ${unassignedCount} ${unassignedCount === 1 ? "pendiente de asignar" : "pendientes de asignar"}` : confirmedCount < 20 ? " · Sin pendientes de asignar" : ""}
           </p>
           <p className="text-xs text-muted">Asigna un inspector activo del mismo centro para iniciar la inspección.</p>
         </div>
