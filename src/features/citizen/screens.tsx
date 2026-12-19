@@ -357,7 +357,7 @@ export async function VehicleList({ search }: { search: Record<string, string | 
           ],
         };
       })} />
-      <Pager path={vehiclePath} page={page} more={result.body.items.length === pageSize} />
+      <Pager path={vehiclePath} page={page} more={result.body.items.length === pageSize} filters={{ solicitudesPagina: String(requestPage) }} />
     </> : <AlertBanner variant="error">{portalError(result)}</AlertBanner>}
     <Card className="space-y-3">
       <h2 className="font-semibold">Solicitudes de catálogo</h2>

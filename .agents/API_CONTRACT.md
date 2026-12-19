@@ -291,16 +291,16 @@ type Asistencia = { respuesta: string; categoria: CategoriaAsistencia; codigo: C
 - **Headers / Query / Route** Ruta `{ tipo: CatalogoTipo }`; query `Offset<"nombre" | "frecuencia"> & { padreId?: UUID; q?: string }`
 - **Response** `200` `OffsetPage<CatalogoItem>`
 - **Errores Específicos** 404 RECURSO_NO_ENCONTRADO (tipo fuera del catálogo)
-- **Efectos / Reglas Críticas** Orden `nombre asc`.
+- **Efectos / Reglas Críticas** Orden predeterminado `nombre asc`. Solo marcas y colores admiten `frecuencia`; la búsqueda `q` (máximo 80 caracteres) se admite en marcas, modelos y colores.
 
 
 #### `[GET] /api/catalogos/solicitudes` — ListarSolicitudesCatalogo · IU-01
 
 - **Auth** `Bearer [SesionActiva]`
-- **Headers / Query / Route** Query `Offset<"fecha"> & { id?: UUID }`
+- **Headers / Query / Route** Query `Pag & { id?: UUID }`
 - **Response** `200` `OffsetPage<SolicitudCatalogo>`
 - **Errores Específicos** Aplica el contrato transversal.
-- **Efectos / Reglas Críticas** Solo solicitudes del ciudadano autenticado.
+- **Efectos / Reglas Críticas** Solo solicitudes del ciudadano autenticado, por fecha e ID descendentes.
 
 #### `[POST] /api/catalogos/solicitudes` — SolicitarCatalogo · IU-01
 

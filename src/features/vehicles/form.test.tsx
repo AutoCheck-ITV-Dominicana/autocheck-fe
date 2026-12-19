@@ -3,7 +3,7 @@ import userEvent from "@testing-library/user-event";
 import type { ReactNode } from "react";
 import { expect, it, vi } from "vitest";
 import { ArchiveVehicle, VehicleForm } from "./form";
-import { vehicleForm } from "./validation";
+import { catalogRequestInput, vehicleForm } from "./validation";
 import { unconfirmedChange } from "@/features/citizen/forms";
 
 vi.mock("@/components/ui/dialog", () => ({
@@ -59,3 +59,23 @@ it("muestra el fallo de archivo y permite confirmar de nuevo", async () => {
   expect(await screen.findByRole("alert")).toHaveTextContent("El vehículo tiene operaciones pendientes.");
 });
 
+
+it("permite avanzar el catálogo de marcas cuando se conserva una marca adicional", () => {
+  const brands = Array.from({ length: 21 }, (_, index) => ({
+    id: String(index), nombre: "Marca " + index, padreId: null,
+  }));
+  render(<VehicleForm values={{ ...values, modeloId: "" }} brands={brands} models={[]}
+    colors={[]} save={vi.fn()} requestOption={vi.fn()} />);
+  expect(screen.getByRole("button", { name: "Más opciones" })).toBeEnabled();
+});
+
+it("valida las variantes mutuamente excluyentes de solicitud de catálogo", () => {
+  const input = { tipo: "modelos", nombre: "Raíze" };
+  expect(catalogRequestInput.safeParse({ ...input, marcaId: brand }).success).toBe(true);
+  expect(catalogRequestInput.safeParse({ ...input, marca: "Toyota" }).success).toBe(true);
+  expect(catalogRequestInput.safeParse(input).success).toBe(false);
+  expect(catalogRequestInput.safeParse({ ...input, marcaId: brand, marca: "Toyota" }).success).toBe(false);
+  expect(catalogRequestInput.safeParse({ tipo: "colores", nombre: "Azul", marcaId: brand }).success).toBe(false);
+  expect(catalogRequestInput.safeParse({ tipo: "colores", nombre: "Azul", marcaId: null }).success).toBe(true);
+  expect(catalogRequestInput.safeParse({ tipo: "colores", nombre: "<script>" }).success).toBe(false);
+});

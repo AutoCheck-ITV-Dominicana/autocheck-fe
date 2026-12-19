@@ -54,9 +54,9 @@ export function CatalogSearch({ label, state }: { label: string; state: ReturnTy
       {loading ? "Buscando opciones…" : error ? "No se pudo cargar el catálogo." : items.length === 0 ? "Sin coincidencias." : null}
     </div>
     {error && <Button type="button" onClick={state.retry}>Reintentar</Button>}
-    {!loading && !error && (filter.pagina > 1 || items.length === 20) && <div className="flex gap-2">
+    {!loading && !error && (filter.pagina > 1 || items.length >= 20) && <div className="flex gap-2">
       {filter.pagina > 1 && <Button type="button" onClick={() => state.page(filter.pagina - 1)}>Anterior</Button>}
-      {items.length === 20 && <Button type="button" onClick={() => state.page(filter.pagina + 1)}>Más opciones</Button>}
+      {items.length >= 20 && <Button type="button" onClick={() => state.page(filter.pagina + 1)}>Más opciones</Button>}
     </div>}
   </div>;
 }
