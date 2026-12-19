@@ -1,5 +1,5 @@
 // Generado por npm run contract:generate desde API_CONTRACT.md.
-// Incluye las 57 rutas de negocio. Salud, OpenAPI y Scalar quedan en el handoff.
+// Incluye las 59 rutas de negocio. Salud, OpenAPI y Scalar quedan en el handoff.
 // SHA-256 de la fuente normalizada: 6378290e42a7eb970527cb48004a89bba094573ec8dd57300dbab3e5653cb777
 
 export type UUID = string
