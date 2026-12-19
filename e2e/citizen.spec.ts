@@ -398,9 +398,16 @@ test("DF-05 selecciona solo el vehículo activo de un rechazo propio", async ({ 
   await expect(page.getByRole("heading", { name: "Selecciona el vehículo" })).toHaveCount(0);
 });
 
-test("solicita un modelo ausente y consulta el estado en Mis vehículos", async ({ page }, info) => {
-  test.skip(info.project.name !== "desktop-chromium", "Se verifica en Chromium.");
+test("edita el perfil, solicita un modelo y crea, actualiza y archiva un vehículo propio", async ({ page }, info) => {
+  test.skip(info.project.name !== "desktop-chromium", "El CRUD se verifica una vez por entorno.");
   await login(page);
+  await page.getByRole("navigation", { name: "Portal" }).getByRole("link", { name: "Mi perfil", exact: true }).click();
+  await page.getByRole("link", { name: "Editar perfil" }).click();
+  await page.getByLabel("Celular").filter({ visible: true }).fill("8095550101");
+  await page.getByRole("button", { name: "Guardar perfil" }).click();
+  await expect(page.getByRole("main").getByText("Perfil actualizado.").filter({ visible: true })).toBeVisible();
+  await page.reload();
+  await expect(page.getByLabel("Celular").filter({ visible: true })).toHaveValue("8095550101");
   await page.goto("/ciudadano/vehiculos/nuevo");
   await page.getByRole("combobox", { name: "Marca", exact: true }).selectOption({ index: 1 });
   await page.getByRole("textbox", { name: "Buscar modelo" }).fill("Modelo Ausente E2E");
@@ -413,18 +420,6 @@ test("solicita un modelo ausente y consulta el estado en Mis vehículos", async 
   const row = page.getByRole("listitem").filter({ hasText: "Modelo Ausente E2E" });
   await expect(row).toContainText("Pendiente");
   await expect(row.getByRole("link", { name: "Registrar con esta opción" })).toHaveCount(0);
-});
-
-test("edita el perfil y actualiza y archiva un vehículo propio", async ({ page }, info) => {
-  test.skip(info.project.name !== "desktop-chromium", "El CRUD se verifica una vez por entorno.");
-  await login(page);
-  await page.getByRole("navigation", { name: "Portal" }).getByRole("link", { name: "Mi perfil", exact: true }).click();
-  await page.getByRole("link", { name: "Editar perfil" }).click();
-  await page.getByLabel("Celular").filter({ visible: true }).fill("8095550101");
-  await page.getByRole("button", { name: "Guardar perfil" }).click();
-  await expect(page.getByRole("main").getByText("Perfil actualizado.").filter({ visible: true })).toBeVisible();
-  await page.reload();
-  await expect(page.getByLabel("Celular").filter({ visible: true })).toHaveValue("8095550101");
   await page.goto("/ciudadano/vehiculos/nuevo");
   const plate = await createVehicle(page);
   await expect(page.getByRole("heading", { name: plate, exact: true })).toBeVisible();
