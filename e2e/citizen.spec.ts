@@ -25,8 +25,8 @@ async function createVehicle(page: Page) {
   await page.getByLabel("Matrícula").filter({ visible: true }).fill(plate);
   await page.getByLabel("VIN").filter({ visible: true }).fill("E2EAC" + suffix);
   await page.getByLabel("Año").filter({ visible: true }).fill("2020");
-  await page.getByLabel("Marca").filter({ visible: true }).selectOption({ index: 1 });
-  await page.getByLabel("Modelo").filter({ visible: true }).selectOption({ index: 1 });
+  await page.getByRole("combobox", { name: "Marca", exact: true }).filter({ visible: true }).selectOption({ index: 1 });
+  await page.getByRole("combobox", { name: "Modelo", exact: true }).filter({ visible: true }).selectOption({ index: 1 });
   await page.getByLabel("Color").filter({ visible: true }).selectOption({ index: 1 });
   await page.getByRole("button", { name: "Guardar vehículo" }).click();
   return plate;
@@ -396,6 +396,23 @@ test("DF-05 selecciona solo el vehículo activo de un rechazo propio", async ({ 
   const centers = page.getByRole("link", { name: "Seleccionar centro" });
   await expect(centers.first()).toHaveAttribute("href", new RegExp("vehiculo=" + vehicle.id));
   await expect(page.getByRole("heading", { name: "Selecciona el vehículo" })).toHaveCount(0);
+});
+
+test("solicita un modelo ausente y consulta el estado en Mis vehículos", async ({ page }, info) => {
+  test.skip(info.project.name !== "desktop-chromium", "Se verifica en Chromium.");
+  await login(page);
+  await page.goto("/ciudadano/vehiculos/nuevo");
+  await page.getByRole("combobox", { name: "Marca", exact: true }).selectOption({ index: 1 });
+  await page.getByRole("textbox", { name: "Buscar modelo" }).fill("Modelo Ausente E2E");
+  await expect(page.getByRole("status").getByText("Sin coincidencias.")).toBeVisible();
+  await page.getByRole("button", { name: "Solicitar incorporación" }).click();
+  await page.getByRole("textbox", { name: "Nombre del modelo que solicitas" }).fill("Modelo Ausente E2E");
+  await page.getByRole("button", { name: "Enviar solicitud" }).click();
+  await expect(page.getByText("Solicitud recibida. Puedes seguirla en Mis vehículos.")).toBeVisible();
+  await page.goto("/ciudadano/vehiculos");
+  const row = page.getByRole("listitem").filter({ hasText: "Modelo Ausente E2E" });
+  await expect(row).toContainText("Pendiente");
+  await expect(row.getByRole("link", { name: "Registrar con esta opción" })).toHaveCount(0);
 });
 
 test("edita el perfil y actualiza y archiva un vehículo propio", async ({ page }, info) => {

@@ -37,6 +37,7 @@ const catalogs = {
   "defectos-subcategorias-v1": [{ id: ids.defectSubcategory, nombre: "FRENO_SERVICIO", padreId: ids.defectCategory }],
 };
 const vehicles = new Map();
+const catalogRequests = new Map();
 const attempts = new Map();
 const appointments = new Map();
 const inspections = new Map();
@@ -47,6 +48,7 @@ let scenario = "APROBADO";
 
 export function resetCitizen(next) {
   vehicles.clear();
+  catalogRequests.clear();
   attempts.clear();
   appointments.clear();
   inspections.clear();
@@ -216,9 +218,27 @@ export async function sectionA(request, url, user, readJson) {
       .sort((a, b) => b.inicioUtc.localeCompare(a.inicioUtc) || a.id.localeCompare(b.id));
     return ok(paginate(items, url.searchParams));
   }
+  if (resource === "catalogos" && id === "solicitudes") {
+    if (user.rol !== "Ciudadano") return denied();
+    const ownRequests = catalogRequests.get(user.id) ?? [];
+    if (method === "GET") {
+      const requestId = url.searchParams.get("id");
+      return ok(paginate(ownRequests.filter((entry) => !requestId || entry.id === requestId), url.searchParams));
+    }
+    if (method === "POST") {
+      const body = await readJson(request);
+      const item = { id: randomUUID(), tipo: body.tipo, nombre: body.nombre, marca: body.marca ?? null,
+        estado: "PENDIENTE", catalogoId: null, motivo: null };
+      ownRequests.unshift(item);
+      catalogRequests.set(user.id, ownRequests);
+      return ok(item);
+    }
+  }
   if (resource === "catalogos" && method === "GET" && Object.hasOwn(catalogs, id)) {
     const parent = url.searchParams.get("padreId");
-    const items = catalogs[id].filter((item) => !parent || item.padreId === parent);
+    const clean = (name) => name.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
+    const term = clean(url.searchParams.get("q") ?? "");
+    const items = catalogs[id].filter((item) => (!parent || item.padreId === parent) && clean(item.nombre).includes(term));
     return ok({ ...paginate(items, url.searchParams), pagina: Number(url.searchParams.get("pagina") ?? 1), siguienteCursor: null });
   }
   if (resource === "vehiculos" && id && extra === "historial" && method === "GET") {
@@ -268,6 +288,10 @@ export async function sectionA(request, url, user, readJson) {
     if (method === "POST" && !id) {
       const body = await readJson(request);
       const value = { ...body, id: randomUUID(), actor: user.id, version: 1, archivadoUtc: null };
+      value.catalogo = {
+        marcaId: ids.brand, marca: catalogs.marcas[0].nombre, modelo: catalogs.modelos[0].nombre,
+        color: catalogs.colores[0].nombre, modeloActivo: true, colorActivo: true,
+      };
       vehicles.set(value.id, value);
       return ok(value, 201);
     }

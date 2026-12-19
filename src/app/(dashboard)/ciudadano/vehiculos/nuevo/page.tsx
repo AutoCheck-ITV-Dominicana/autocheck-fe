@@ -6,5 +6,6 @@ export default function Page(props: PageProps<"/ciudadano/vehiculos/nuevo">) {
 }
 
 async function Content({ searchParams }: PageProps<"/ciudadano/vehiculos/nuevo">) {
-  return <VehicleEditor booking={(await searchParams).reserva === "1"} />;
+  const query = await searchParams;
+  return <VehicleEditor booking={query.reserva === "1"} requestId={query.solicitud} />;
 }

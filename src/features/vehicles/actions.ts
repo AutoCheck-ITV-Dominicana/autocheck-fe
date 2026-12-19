@@ -1,5 +1,6 @@
 "use server";
 
+import { z } from "zod";
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { citizenContext } from "@/features/citizen/server";
@@ -49,3 +50,30 @@ export async function archiveVehicle({ id, version }: Edit): Promise<Feedback> {
   }
 }
 
+
+const requestInput = z.object({
+  tipo: z.enum(["modelos", "colores"]),
+  nombre: z.string().trim().min(1).max(80),
+  marcaId: z.guid().optional(),
+  marca: z.string().trim().min(1).max(80).optional(),
+});
+
+export async function requestCatalogOption(input: unknown): Promise<Feedback> {
+  const parsed = requestInput.safeParse(input);
+  if (!parsed.success) return rejected(400, null);
+  try {
+    const { api } = await citizenContext();
+    const result = await api.request("POST /api/catalogos/solicitudes", { body: parsed.data });
+    if (!result.ok) return rejected(result.status, result.error);
+    revalidatePath("/ciudadano/vehiculos");
+    return {
+      kind: "notice",
+      message: result.body.estado === "DISPONIBLE"
+        ? "La opción ya está disponible. Actualiza el selector o abre la solicitud en Mis vehículos."
+        : "Solicitud recibida. Puedes seguirla en Mis vehículos.",
+    };
+  } catch (error) {
+    if (!(error instanceof RequestFailure)) throw error;
+    return rejected(503, null);
+  }
+}

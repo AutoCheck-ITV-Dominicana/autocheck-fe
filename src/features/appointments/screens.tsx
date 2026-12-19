@@ -153,6 +153,9 @@ async function SelectVehicle({ page }: { page: number }) {
           </div>
           <div>
             <p className="text-lg font-bold text-primary">{item.matricula}</p>
+            {item.catalogo && <p className="text-sm text-muted">
+              {item.catalogo.marca} {item.catalogo.modelo} · {item.catalogo.color}
+            </p>}
             <p className="text-xs text-muted">Año {item.anio} · VIN {item.vin}</p>
           </div>
           <ActionLink secondary className="w-full" href={bookingUrl({ vehiculo: item.id })}>{item.matricula} · {item.anio}</ActionLink>

@@ -20,8 +20,8 @@ test("portal ciudadano registra vehículo, consulta disponibilidad, confirma y c
   await page.getByLabel("Matrícula").fill(plate);
   await page.getByLabel("VIN").fill("E2EACWEBX" + suffix);
   await page.getByLabel("Año", { exact: true }).fill("2024");
-  await page.getByLabel("Marca").selectOption({ index: 1 });
-  await page.getByLabel("Modelo").selectOption({ index: 1 });
+  await page.getByRole("combobox", { name: "Marca", exact: true }).selectOption({ index: 1 });
+  await page.getByRole("combobox", { name: "Modelo", exact: true }).selectOption({ index: 1 });
   await page.getByLabel("Color").selectOption({ index: 1 });
   await page.getByRole("button", { name: "Guardar vehículo" }).click();
   await expect(page.getByRole("heading", { name: plate })).toBeVisible();

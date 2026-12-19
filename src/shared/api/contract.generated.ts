@@ -1,6 +1,6 @@
 // Generado por npm run contract:generate desde API_CONTRACT.md.
 // Incluye las 57 rutas de negocio. Salud, OpenAPI y Scalar quedan en el handoff.
-// SHA-256 de la fuente normalizada: bf7351d5035a46c31daec5ae7f520d60f32ca425cc7fb222cfe3e95790fad770
+// SHA-256 de la fuente normalizada: d0ac1b5a733cccf7edf85d37a442570d828d55d813e6ee13d805c34196980af2
 
 export type UUID = string
 export type Utc = string // ISO 8601 de instante
@@ -28,9 +28,12 @@ export type UsuarioActualizado = { id: UUID; correo: string; nombre: string; cel
 export type Usuario = UsuarioActualizado & { cedula: string | null }
 export type Acceso = Omit<UsuarioActualizado, "id" | "correo" | "nombre" | "celular"> & { usuarioId: UUID }
 export type VehiculoInput = { matricula: string /* 1–20, ^[A-Za-z0-9-]+$ */; vin: string /* 17, ^[A-HJ-NPR-Za-hj-npr-z0-9]+$ */; anio: Int /* 1900–2100 */; modeloId: UUID /* no vacío */; colorId: UUID /* no vacío */; version?: Version | null }
-export type Vehiculo = Omit<VehiculoInput, "version"> & { id: UUID; version: Version; archivadoUtc: Utc | null }
+export type Vehiculo = Omit<VehiculoInput, "version"> & { id: UUID; version: Version; archivadoUtc: Utc | null; catalogo?: VehiculoCatalogo }
+export type VehiculoCatalogo = { marcaId: UUID | null; marca: string | null; modelo: string; color: string; modeloActivo: boolean; colorActivo: boolean }
 export type CatalogoTipo = "marcas" | "modelos" | "colores" | "categorias" | "defectos-categorias-v1" | "defectos-subcategorias-v1"
 export type CatalogoItem = { id: UUID; nombre: string; padreId: UUID | null }
+export type SolicitudCatalogoInput = { tipo: "modelos" | "colores"; nombre: string; marcaId?: UUID | null; marca?: string | null }
+export type SolicitudCatalogo = { id: UUID; tipo: "modelos" | "colores"; nombre: string; marca: string | null; estado: "PENDIENTE" | "DISPONIBLE" | "RECHAZADA"; catalogoId: UUID | null; motivo: string | null; opcion?: CatalogoItem | null }
 
 export type CentroInput = { nombre: string /* 1–120 */; direccion: string /* 1–300 */; activo?: boolean /* true */ }
 export type Centro = Required<CentroInput> & { id: UUID }
@@ -257,11 +260,29 @@ export interface Operations {
   "GET /api/catalogos/{tipo}": {
     input: {
     params: { tipo: CatalogoTipo }
-    query?: Offset<"nombre"> & { padreId?: UUID }
+    query?: Offset<"nombre" | "frecuencia"> & { padreId?: UUID; q?: string }
     }
     success: { status: 200; body: OffsetPage<CatalogoItem>; headers: { retryAfter: string | null } }
     errors: Problem
     errorCodes: { 404: "RECURSO_NO_ENCONTRADO" }
+  }
+  /** ListarSolicitudesCatalogo · IU-01 */
+  "GET /api/catalogos/solicitudes": {
+    input: {
+    query?: Offset<"fecha"> & { id?: UUID }
+    }
+    success: { status: 200; body: OffsetPage<SolicitudCatalogo>; headers: { retryAfter: string | null } }
+    errors: Problem
+    errorCodes: Record<never, never>
+  }
+  /** SolicitarCatalogo · IU-01 */
+  "POST /api/catalogos/solicitudes": {
+    input: {
+    body: SolicitudCatalogoInput
+    }
+    success: { status: 200; body: SolicitudCatalogo; headers: { retryAfter: string | null } }
+    errors: Problem
+    errorCodes: Record<never, never>
   }
   /** ListarCentros · CU-12 / RAE-01 */
   "GET /api/centros": {
@@ -624,6 +645,8 @@ export const operations = {
   "PATCH /api/vehiculos/{id}": {"method":"PATCH","path":"/api/vehiculos/{id}","auth":"bearer","idempotent":false,"assistance":false,"success":{"200":"json"}},
   "DELETE /api/vehiculos/{id}": {"method":"DELETE","path":"/api/vehiculos/{id}","auth":"bearer","idempotent":false,"assistance":false,"success":{"204":"empty"}},
   "GET /api/catalogos/{tipo}": {"method":"GET","path":"/api/catalogos/{tipo}","auth":"bearer","idempotent":false,"assistance":false,"success":{"200":"json"}},
+  "GET /api/catalogos/solicitudes": {"method":"GET","path":"/api/catalogos/solicitudes","auth":"bearer","idempotent":false,"assistance":false,"success":{"200":"json"}},
+  "POST /api/catalogos/solicitudes": {"method":"POST","path":"/api/catalogos/solicitudes","auth":"bearer","idempotent":false,"assistance":false,"success":{"200":"json"}},
   "GET /api/centros": {"method":"GET","path":"/api/centros","auth":"bearer","idempotent":false,"assistance":false,"success":{"200":"json"}},
   "POST /api/centros": {"method":"POST","path":"/api/centros","auth":"bearer","idempotent":false,"assistance":false,"success":{"201":"json"}},
   "GET /api/centros/{id}": {"method":"GET","path":"/api/centros/{id}","auth":"bearer","idempotent":false,"assistance":false,"success":{"200":"json"}},
