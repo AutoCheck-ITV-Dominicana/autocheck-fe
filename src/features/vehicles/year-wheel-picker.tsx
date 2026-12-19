@@ -11,16 +11,18 @@ export function YearWheelPicker({
   value,
   onChange,
   onBlur,
+  disabled,
   "aria-invalid": ariaInvalid,
   "aria-describedby": ariaDescribedBy,
   minYear = MIN_YEAR,
-  maxYear = new Date().getUTCFullYear() + 1,
+  maxYear = 2100,
 }: {
   id: string;
   name?: string;
   value: string;
   onChange(value: string): void;
   onBlur?(): void;
+  disabled?: boolean;
   "aria-invalid"?: boolean;
   "aria-describedby"?: string;
   minYear?: number;
@@ -40,12 +42,14 @@ export function YearWheelPicker({
       id={id}
       name={name}
       ariaLabel="Año"
+      numeric
       upLabel="Año más reciente"
       downLabel="Año anterior"
       options={options}
       value={value}
       onChange={onChange}
       onBlur={onBlur}
+      disabled={disabled}
       aria-invalid={ariaInvalid}
       aria-describedby={ariaDescribedBy}
     />

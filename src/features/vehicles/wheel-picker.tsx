@@ -22,6 +22,7 @@ export function WheelPicker({
   onChange,
   onBlur,
   disabled = false,
+  numeric = false,
   "aria-invalid": ariaInvalid,
   "aria-describedby": ariaDescribedBy,
   emptyLabel = "Sin opciones disponibles",
@@ -36,6 +37,7 @@ export function WheelPicker({
   onChange(value: string): void;
   onBlur?(): void;
   disabled?: boolean;
+  numeric?: boolean;
   "aria-invalid"?: boolean;
   "aria-describedby"?: string;
   emptyLabel?: string;
@@ -85,6 +87,13 @@ export function WheelPicker({
   };
 
   useEffect(() => {
+    clearTimers();
+    targetIndexRef.current = null;
+    lastIndexRef.current = null;
+    return clearTimers;
+  }, [options, disabled]);
+
+  useEffect(() => {
     if (options.length === 0) {
       lastIndexRef.current = null;
       return;
@@ -92,9 +101,7 @@ export function WheelPicker({
     if (lastIndexRef.current === activeIndex) return;
     const behavior: ScrollBehavior = lastIndexRef.current === null ? "auto" : "smooth";
     scrollToIndex(activeIndex, behavior);
-  }, [activeIndex, options.length]);
-
-  useEffect(() => () => clearTimers(), []);
+  }, [activeIndex, options, disabled]);
 
   const stepTo = (nextIndex: number) => {
     if (disabled || options.length === 0) return;
@@ -105,9 +112,11 @@ export function WheelPicker({
     const clamped = Math.min(options.length - 1, Math.max(0, nextIndex));
     const nextOption = options[clamped];
     if (!nextOption) return;
-    valueRef.current = nextOption.value;
     scrollToIndex(clamped, "smooth");
-    onChange(nextOption.value);
+    if (nextOption.value !== valueRef.current) {
+      valueRef.current = nextOption.value;
+      onChange(nextOption.value);
+    }
   };
 
   const currentIndex = () => {
@@ -188,7 +197,7 @@ export function WheelPicker({
     <div
       className={cn(
         "relative flex items-center overflow-hidden rounded-control border bg-surface-elevated shadow-xs transition-colors focus-within:border-brand-primary",
-        ariaInvalid ? "border-status-rejected" : "border-subtle",
+        ariaInvalid ? "border-status-rejected" : "border-border-control",
         disabled && "bg-surface-soft opacity-65",
       )}
     >
@@ -212,9 +221,9 @@ export function WheelPicker({
         role="spinbutton"
         tabIndex={disabled ? -1 : 0}
         aria-label={ariaLabel}
-        aria-valuenow={activeIndex}
-        aria-valuemin={0}
-        aria-valuemax={options.length - 1}
+        aria-valuenow={numeric ? Number(activeOption.value) : activeIndex}
+        aria-valuemin={numeric ? Math.min(...options.map((item) => Number(item.value))) : 0}
+        aria-valuemax={numeric ? Math.max(...options.map((item) => Number(item.value))) : options.length - 1}
         aria-valuetext={activeOption?.label ?? ""}
         aria-invalid={ariaInvalid}
         aria-describedby={ariaDescribedBy}
@@ -225,7 +234,7 @@ export function WheelPicker({
         onTouchStart={releaseProgrammaticLock}
         onBlur={onBlur}
         onKeyDown={handleKeyDown}
-        className="relative z-20 h-[108px] flex-1 snap-y snap-mandatory overflow-y-auto overscroll-contain [scrollbar-width:none] focus-visible:outline-none [&::-webkit-scrollbar]:hidden"
+        className="relative z-20 h-[108px] flex-1 snap-y snap-mandatory overflow-y-auto overscroll-contain [scrollbar-width:none] focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-brand-primary [&::-webkit-scrollbar]:hidden"
         style={{ paddingTop: ITEM_HEIGHT, paddingBottom: ITEM_HEIGHT }}
       >
         {options.map((option, index) => {
@@ -261,7 +270,7 @@ export function WheelPicker({
             event.stopPropagation();
             stepTo(currentIndex() - 1);
           }}
-          className="flex size-7 cursor-pointer items-center justify-center rounded-full border border-border-soft bg-surface-elevated text-muted shadow-xs transition-colors hover:border-brand-primary/40 hover:bg-surface-soft hover:text-brand-primary disabled:cursor-not-allowed disabled:opacity-35"
+          className="flex size-11 cursor-pointer items-center justify-center rounded-full border border-border-soft bg-surface-elevated text-muted shadow-xs transition-colors hover:border-brand-primary/40 hover:bg-surface-soft hover:text-brand-primary disabled:cursor-not-allowed disabled:opacity-35"
         >
           <ChevronUp className="size-3.5" aria-hidden />
         </button>
@@ -274,7 +283,7 @@ export function WheelPicker({
             event.stopPropagation();
             stepTo(currentIndex() + 1);
           }}
-          className="flex size-7 cursor-pointer items-center justify-center rounded-full border border-border-soft bg-surface-elevated text-muted shadow-xs transition-colors hover:border-brand-primary/40 hover:bg-surface-soft hover:text-brand-primary disabled:cursor-not-allowed disabled:opacity-35"
+          className="flex size-11 cursor-pointer items-center justify-center rounded-full border border-border-soft bg-surface-elevated text-muted shadow-xs transition-colors hover:border-brand-primary/40 hover:bg-surface-soft hover:text-brand-primary disabled:cursor-not-allowed disabled:opacity-35"
         >
           <ChevronDown className="size-3.5" aria-hidden />
         </button>

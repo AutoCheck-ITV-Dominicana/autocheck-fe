@@ -94,3 +94,16 @@ it("valida las variantes mutuamente excluyentes de solicitud de catálogo", () =
   expect(catalogRequestInput.safeParse({ tipo: "colores", nombre: "Azul", marcaId: null }).success).toBe(true);
   expect(catalogRequestInput.safeParse({ tipo: "colores", nombre: "<script>" }).success).toBe(false);
 });
+
+it("conserva el modelo al seleccionar de nuevo su marca y muestra años hasta 2100", async () => {
+  const user = userEvent.setup();
+  const save = vi.fn().mockResolvedValue({ kind: "ok", message: "Guardado." });
+  render(<VehicleForm values={{ ...values, anio: "2030" }} brands={[{ id: brand, nombre: "Uno", padreId: null }]}
+    models={[{ id: model, nombre: "Modelo uno", padreId: brand }]} colors={[{ id: color, nombre: "Azul", padreId: null }]} save={save} />);
+  expect(screen.getByRole("spinbutton", { name: "Año" })).toHaveAttribute("aria-valuetext", "2030");
+  screen.getByRole("spinbutton", { name: "Marca" }).focus();
+  await user.keyboard("{End}");
+  expect(screen.getByRole("spinbutton", { name: "Modelo" })).toHaveAttribute("aria-valuetext", "Modelo uno");
+  await user.click(screen.getByRole("button", { name: "Guardar vehículo" }));
+  expect(save).toHaveBeenCalledWith(expect.objectContaining({ anio: "2030", modeloId: model }));
+});
