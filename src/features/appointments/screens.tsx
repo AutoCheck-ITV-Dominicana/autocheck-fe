@@ -184,11 +184,8 @@ async function SelectCenter({ vehicle, previous }: { vehicle: string; previous?:
   return <div className="space-y-4">
     <div className="space-y-1">
       <h2 className="text-xl font-semibold text-primary">Selecciona un centro</h2>
-      <p className="text-sm text-muted">
-        {previous
-          ? "Reinspección vinculada al resultado previo. Activa tu ubicación para encontrar el centro más cercano."
-          : "Activa tu ubicación para ver la distancia y la ruta en Google Maps, o filtra por provincia y municipio."}
-      </p>
+      {previous && <p className="text-sm text-muted">Reinspección vinculada al resultado previo.</p>}
+      <p className="text-sm text-muted">Activa tu ubicación para consultar la distancia y la ruta en Google Maps, o filtra por provincia y municipio.</p>
     </div>
     {enriched.length > 0 ? (
       <BookingCenterPicker centers={enriched} vehicleId={vehicle} previousId={previous} />
