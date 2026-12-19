@@ -1,5 +1,7 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { buildGoogleMapsEmbedUrl } from "./centers-map";
+import { enrichPublicCenter, validCoordinates } from "./geo";
 import { CentersExplorer } from "./centers-explorer";
 
 describe("CentersExplorer", () => {
@@ -77,4 +79,16 @@ describe("CentersExplorer", () => {
     expect(await screen.findByText(/No hay centros en la ubicación/)).toBeInTheDocument();
     expect(screen.queryByText(/Catálogo de demostración/)).not.toBeInTheDocument();
   });
+});
+
+it("usa la dirección cuando las coordenadas del establecimiento no están verificadas", () => {
+  const center = enrichPublicCenter({ id: "otro", nombre: "Otro", direccion: "Calle 42 #2, Santiago" });
+  expect(center.lat).toBeNull();
+  expect(center.lng).toBeNull();
+  const url = new URL(buildGoogleMapsEmbedUrl(center, { lat: 18, lng: -69 }));
+  expect(url.origin).toBe("https://www.google.com");
+  expect(url.searchParams.get("daddr")).toBe("Calle 42 #2, Santiago, República Dominicana");
+  expect(validCoordinates({ lat: 91, lng: 0 })).toBe(false);
+  expect(validCoordinates({ lat: 0, lng: Infinity })).toBe(false);
+  expect(validCoordinates({ lat: 0, lng: 0 })).toBe(true);
 });

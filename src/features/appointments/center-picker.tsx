@@ -5,7 +5,7 @@ import { ArrowRight, ExternalLink, LocateFixed, MapPin, Navigation, Route } from
 import { ActionLink, Button, LabeledControl, Select } from "@/components/ui/controls";
 import { Card } from "@/components/ui/layout";
 import { CentersMap, googleMapsDirectionsLink, googleMapsLink, type GeoPoint } from "@/features/centers/centers-map";
-import type { PublicCenterItem } from "@/features/centers/geo";
+import { validCoordinates, type PublicCenterItem } from "@/features/centers/geo";
 
 function haversineKm(a: GeoPoint, b: GeoPoint): number {
   const toRad = (deg: number) => (deg * Math.PI) / 180;
@@ -64,7 +64,7 @@ export function BookingCenterPicker({
       })
       .map((item) => ({
         ...item,
-        distanceKm: origin ? haversineKm(origin, { lat: item.lat, lng: item.lng }) : null,
+        distanceKm: origin && validCoordinates(item) ? haversineKm(origin, item) : null,
       }));
 
     if (origin) {
@@ -73,7 +73,7 @@ export function BookingCenterPicker({
     return withDistance;
   }, [centers, provincia, municipio, origin]);
 
-  const nearestId = origin ? rankedCenters[0]?.id ?? null : null;
+  const nearestId = origin ? rankedCenters.find((item) => item.distanceKm !== null)?.id ?? null : null;
   const selectedCenter = useMemo(
     () => rankedCenters.find((item) => item.id === selectedId) ?? rankedCenters[0] ?? null,
     [rankedCenters, selectedId],
@@ -89,11 +89,16 @@ export function BookingCenterPicker({
     navigator.geolocation.getCurrentPosition(
       (pos) => {
         const nextOrigin = { lat: pos.coords.latitude, lng: pos.coords.longitude };
+        if (!validCoordinates(nextOrigin)) {
+          setLocating(false);
+          setLocationError("No se pudo obtener una ubicación válida. Puedes elegir un centro manualmente.");
+          return;
+        }
         setOrigin(nextOrigin);
         setMapMode("route");
         setLocating(false);
         const closest = centers
-          .map((item) => ({ id: item.id, km: haversineKm(nextOrigin, { lat: item.lat, lng: item.lng }) }))
+          .flatMap((item) => validCoordinates(item) ? [{ id: item.id, km: haversineKm(nextOrigin, item) }] : [])
           .sort((a, b) => a.km - b.km)[0];
         if (closest) {
           setProvincia("");
@@ -130,7 +135,7 @@ export function BookingCenterPicker({
             </Button>
             {origin && (
               <p role="status" className="text-xs font-medium text-status-approved">
-                Ubicación activa · Centros ordenados por cercanía
+                {centers.some(validCoordinates) ? "Ubicación activa · Centros ordenados por cercanía" : "Ubicación activa · Distancias no disponibles para estos centros."}
               </p>
             )}
             {locationError && (

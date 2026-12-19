@@ -173,7 +173,7 @@ async function SelectVehicle({ page }: { page: number }) {
 
 async function SelectCenter({ vehicle, previous }: { vehicle: string; previous?: string; page?: number }) {
   const allCenters: { id: string; nombre: string; direccion: string }[] = [];
-  for (let currentPage = 1; currentPage <= 50; currentPage++) {
+  for (let currentPage = 1; currentPage <= 500000; currentPage++) {
     const result = await portalRequest("GET /api/centros", { query: { pagina: currentPage, tamano: pageSize } });
     if (!result?.ok) return <AlertBanner variant="error">{portalError(result)}</AlertBanner>;
     allCenters.push(...result.body.items);

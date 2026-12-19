@@ -1,15 +1,11 @@
 "use client";
 
-import { enrichPublicCenter, type PublicCenterItem } from "./geo";
+import { validCoordinates, type PublicCenterItem } from "./geo";
 
 export type GeoPoint = { lat: number; lng: number };
 
-function resolveCoords(center: PublicCenterItem): GeoPoint {
-  if (Number.isFinite(center.lat) && Number.isFinite(center.lng)) {
-    return { lat: center.lat, lng: center.lng };
-  }
-  const enriched = enrichPublicCenter(center);
-  return { lat: enriched.lat, lng: enriched.lng };
+function destinationQuery(center: PublicCenterItem): string {
+  return validCoordinates(center) ? `${center.lat},${center.lng}` : addressQuery(center);
 }
 
 function addressQuery(center: PublicCenterItem): string {
@@ -21,11 +17,10 @@ export function googleMapsLink(center: PublicCenterItem) {
 }
 
 export function googleMapsDirectionsLink(origin: GeoPoint, center: PublicCenterItem) {
-  const { lat, lng } = resolveCoords(center);
   return `https://www.google.com/maps/dir/?${new URLSearchParams({
     api: "1",
     origin: `${origin.lat},${origin.lng}`,
-    destination: `${lat},${lng}`,
+    destination: destinationQuery(center),
     travelmode: "driving",
   })}`;
 }
@@ -38,7 +33,7 @@ export function buildGoogleMapsEmbedUrl(
     if (origin) {
       const coords = `${origin.lat},${origin.lng}`;
       const params = new URLSearchParams({ q: coords, ll: coords, z: "13", hl: "es", output: "embed" });
-      return `https://maps.google.com/maps?${params.toString()}`;
+      return `https://www.google.com/maps?${params.toString()}`;
     }
     const params = new URLSearchParams({
       q: "República Dominicana",
@@ -46,11 +41,10 @@ export function buildGoogleMapsEmbedUrl(
       hl: "es",
       output: "embed",
     });
-    return `https://maps.google.com/maps?${params.toString()}`;
+    return `https://www.google.com/maps?${params.toString()}`;
   }
 
-  const { lat, lng } = resolveCoords(center);
-  const destination = `${lat},${lng}`;
+  const destination = destinationQuery(center);
   if (origin) {
     const params = new URLSearchParams({
       saddr: `${origin.lat},${origin.lng}`,
@@ -58,17 +52,17 @@ export function buildGoogleMapsEmbedUrl(
       hl: "es",
       output: "embed",
     });
-    return `https://maps.google.com/maps?${params.toString()}`;
+    return `https://www.google.com/maps?${params.toString()}`;
   }
 
   const params = new URLSearchParams({
     q: destination,
-    ll: destination,
+    ...(validCoordinates(center) ? { ll: destination } : {}),
     z: "15",
     hl: "es",
     output: "embed",
   });
-  return `https://maps.google.com/maps?${params.toString()}`;
+  return `https://www.google.com/maps?${params.toString()}`;
 }
 
 export function CentersMap({
