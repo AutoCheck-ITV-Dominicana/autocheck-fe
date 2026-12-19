@@ -59,7 +59,11 @@ describe("CentersExplorer", () => {
     expect(screen.getAllByText("Santiago Norte — Estrella Sadhalá").length).toBeGreaterThanOrEqual(1);
     const mapsLink = screen.getByRole<HTMLAnchorElement>("link", { name: /Abrir en Maps/i });
     expect(new URL(mapsLink.href).searchParams.get("query")).toContain("Av. Estrella Sadhalá #210, Santiago");
-    const frame = screen.getByTitle(/Mapa de Google Maps para Santiago/);
+    const frame = screen.getByTitle<HTMLIFrameElement>(/Mapa de Google Maps para Santiago/);
+    const embedParams = new URL(frame.src).searchParams;
+    expect(embedParams.get("q")).toBe("19.4586,-70.6928");
+    expect(embedParams.get("ll")).toBe("19.4586,-70.6928");
+    expect(embedParams.get("z")).toBe("15");
     expect(frame).toHaveAttribute("sandbox", expect.stringContaining("allow-scripts"));
     expect(frame).toHaveAttribute("referrerPolicy", "strict-origin-when-cross-origin");
   });

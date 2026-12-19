@@ -54,7 +54,13 @@ SELECT EXISTS (
 INSERT INTO autocheck."UserAccount" ("Id", "AuthId", "Email", "Name", "Phone", "Role", "Permissions", "CenterId", "Active", :account_version_column "SessionVersion", "PasswordResetPending")
 VALUES
 ('11000000-0000-4000-8000-000000000001', '12000000-0000-4000-8000-000000000001', 'ciudadano1@example.test', 'Ciudadano E2E', '', 'Ciudadano', '{}', NULL, true, :account_version_value 0, false),
-('11000000-0000-4000-8000-000000000002', '12000000-0000-4000-8000-000000000002', 'inspector1@example.test', 'Inspector E2E', '', 'Inspector', '{}', '10000000-0000-4000-8000-000000000001', true, :account_version_value 0, false),
-('11000000-0000-4000-8000-000000000003', '12000000-0000-4000-8000-000000000003', 'admin1@example.test', 'Administrador E2E', '', 'Administrador', '{usuarios.gestionar,centros.gestionar,reglas.gestionar,auditoria.consultar}', NULL, true, :account_version_value 0, false)
+('11000000-0000-4000-8000-000000000002', '12000000-0000-4000-8000-000000000002', 'inspector1@example.test', 'Inspector SD Central', '', 'Inspector', '{}', '10000000-0000-4000-8000-000000000011', true, :account_version_value 0, false),
+('11000000-0000-4000-8000-000000000003', '12000000-0000-4000-8000-000000000003', 'admin1@example.test', 'Administrador E2E', '', 'Administrador', '{usuarios.gestionar,centros.gestionar,reglas.gestionar,auditoria.consultar}', NULL, true, :account_version_value 0, false),
+('11000000-0000-4000-8000-000000000011', '12000000-0000-4000-8000-000000000011', 'inspector.e2e@example.test', 'Inspector Centro E2E', '', 'Inspector', '{}', '10000000-0000-4000-8000-000000000001', true, :account_version_value 0, false),
+('11000000-0000-4000-8000-000000000012', '12000000-0000-4000-8000-000000000012', 'inspector.este@example.test', 'Inspector SD Este', '', 'Inspector', '{}', '10000000-0000-4000-8000-000000000012', true, :account_version_value 0, false),
+('11000000-0000-4000-8000-000000000013', '12000000-0000-4000-8000-000000000013', 'inspector.santiago@example.test', 'Inspector Santiago', '', 'Inspector', '{}', '10000000-0000-4000-8000-000000000013', true, :account_version_value 0, false),
+('11000000-0000-4000-8000-000000000014', '12000000-0000-4000-8000-000000000014', 'inspector.romana@example.test', 'Inspector La Romana', '', 'Inspector', '{}', '10000000-0000-4000-8000-000000000014', true, :account_version_value 0, false),
+('11000000-0000-4000-8000-000000000015', '12000000-0000-4000-8000-000000000015', 'inspector.sancristobal@example.test', 'Inspector San Cristóbal', '', 'Inspector', '{}', '10000000-0000-4000-8000-000000000015', true, :account_version_value 0, false),
+('11000000-0000-4000-8000-000000000016', '12000000-0000-4000-8000-000000000016', 'inspector.puertoplata@example.test', 'Inspector Puerto Plata', '', 'Inspector', '{}', '10000000-0000-4000-8000-000000000016', true, :account_version_value 0, false)
 ON CONFLICT ("Id") DO NOTHING;
 COMMIT;

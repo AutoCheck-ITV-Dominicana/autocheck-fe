@@ -58,7 +58,7 @@ export function VehicleEditor({ id, booking = false }: { id?: string; booking?: 
     const edit = vehicle ? { id: vehicle.id, version: vehicle.version } : null;
     const values = vehicle
       ? { matricula: vehicle.matricula, vin: vehicle.vin, anio: String(vehicle.anio), modeloId: vehicle.modeloId, colorId: vehicle.colorId }
-      : { matricula: "", vin: "", anio: "", modeloId: "", colorId: "" };
+      : { matricula: "", vin: "", anio: String(new Date().getUTCFullYear()), modeloId: "", colorId: "" };
 
     return <Card className="max-w-xl space-y-5">
       <div className="flex items-center gap-3 border-b border-border-soft pb-3">
@@ -66,8 +66,10 @@ export function VehicleEditor({ id, booking = false }: { id?: string; booking?: 
         <p className="text-sm text-muted">Completa la información técnica del vehículo según su matrícula y VIN.</p>
       </div>
       <VehicleForm values={values} brands={brands} models={models} colors={colors} save={saveVehicle.bind(null, edit, booking)} />
-      {edit && <ArchiveVehicle archive={archiveVehicle.bind(null, edit)} />}
-      <ButtonLink href={booking ? "/ciudadano/citas/nueva" : path}>Volver</ButtonLink>
+      <div className="flex flex-wrap items-center gap-3">
+        {edit && <ArchiveVehicle archive={archiveVehicle.bind(null, edit)} />}
+        <ButtonLink href={booking ? "/ciudadano/citas/nueva" : path}>Volver</ButtonLink>
+      </div>
     </Card>;
   }} />;
 }

@@ -112,8 +112,10 @@ function Slots({ center, date, vehicleLabel, centerLabel, submitting, onStart }:
   if (review && slot) return <section className="space-y-3" aria-label="Revisión de la reserva">
     <h2 className="font-semibold">Revisa tu cita</h2>
     <p>{vehicleLabel} · {centerLabel} · {label(slot)}</p>
-    <Button variant="secondary" disabled={submitting} onClick={() => setReview(false)}>Cambiar horario</Button>{" "}
-    <Button disabled={submitting} onClick={() => onStart(slot)}>Iniciar pago simulado</Button>
+    <div className="flex flex-wrap items-center gap-3">
+      <Button variant="secondary" disabled={submitting} onClick={() => setReview(false)}>Cambiar horario</Button>
+      <Button disabled={submitting} onClick={() => onStart(slot)}>Iniciar pago simulado</Button>
+    </div>
   </section>;
 
   return <div className="space-y-3">

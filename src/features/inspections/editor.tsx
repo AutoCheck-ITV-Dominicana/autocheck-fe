@@ -183,11 +183,53 @@ export function InspectionEditor({ initial, categories, subcategories }: {
           {inspection.estado === "CERRADA" ? "Cierre definitivo" : dirty ? "Cambios sin guardar" : inspection.defectos === null ? "Sin registro inicial" : "Registro guardado"}
         </p>
       </div>
-      <div className="space-y-2 text-xs text-muted">
+      <div className="space-y-2 text-xs">
+        <p className="font-semibold text-primary uppercase">
+          Defectos guardados ({inspection.defectos?.length ?? 0})
+        </p>
+        {inspection.defectos === null ? (
+          <p className="rounded-control border border-dashed border-border-soft bg-surface-soft/40 p-3 text-muted">
+            Todavía no se ha guardado un registro.
+          </p>
+        ) : inspection.defectos.length === 0 ? (
+          <p className="rounded-control border border-dashed border-border-soft bg-surface-soft/40 p-3 text-muted">
+            Cero defectos guardados.
+          </p>
+        ) : (
+          <ul className="max-h-72 space-y-2 overflow-y-auto pr-1">
+            {inspection.defectos.map((defect, index) => {
+              const severityClass = defect.severidad === "Grave"
+                ? "bg-status-rejected-bg text-status-rejected"
+                : defect.severidad === "Mediano"
+                  ? "bg-status-pending-bg text-status-pending"
+                  : "bg-surface-soft text-brand-primary";
+              const label = [defect.categoria, defect.subcategoria].filter(Boolean).join(" · ") || "Sin clasificar";
+              return (
+                <li
+                  key={`${label}-${defect.severidad}-${index}`}
+                  className="space-y-1.5 rounded-control border border-border-soft bg-surface-elevated p-2.5"
+                >
+                  <div className="flex flex-wrap items-center justify-between gap-1.5">
+                    <span className="font-semibold text-primary">{label}</span>
+                    <span className={`inline-flex shrink-0 items-center rounded-full px-2 py-0.5 text-[11px] font-semibold whitespace-nowrap ${severityClass}`}>
+                      {defect.severidad}
+                    </span>
+                  </div>
+                  <p className="text-muted wrap-anywhere">{defect.descripcion}</p>
+                  <p className="text-[11px] font-medium text-subtle">Cantidad: {defect.cantidad}</p>
+                </li>
+              );
+            })}
+          </ul>
+        )}
+      </div>
+      <div className="space-y-2 border-t border-border-soft pt-3 text-xs text-muted">
         <p className="font-semibold text-primary uppercase">Categorías disponibles ({categories.length})</p>
-        <ul className="space-y-1">
-          {categories.slice(0, 6).map((cat) => (
-            <li key={cat.id} className="rounded-control border border-border-soft px-2.5 py-1.5 font-medium text-primary">{cat.nombre}</li>
+        <ul className="flex flex-wrap gap-1.5">
+          {categories.map((cat) => (
+            <li key={cat.id} className="rounded-control border border-border-soft bg-surface-soft/40 px-2.5 py-1 font-medium text-primary">
+              {cat.nombre}
+            </li>
           ))}
         </ul>
       </div>

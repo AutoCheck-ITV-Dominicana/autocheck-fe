@@ -19,7 +19,7 @@ function Dialog({ open, onClose, title, children, drawer }: DialogProps & { draw
 
   return <dialog ref={ref} aria-labelledby={label} onCancel={(event) => { event.preventDefault(); onClose(); }}
     className={cn(
-      "overflow-y-auto overscroll-contain border border-subtle bg-surface-elevated p-4 text-primary shadow-panel backdrop:bg-overlay/55 sm:p-6",
+      "overflow-y-auto overscroll-contain border border-border-control bg-surface-elevated p-4 text-primary shadow-overlay backdrop:bg-overlay/55 sm:p-6",
       drawer ? "my-0 mr-0 ml-auto h-dvh max-h-none w-full max-w-md" : "m-auto max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] max-w-lg rounded-panel",
     )}>
     <header className="mb-4 flex items-center justify-between gap-4">

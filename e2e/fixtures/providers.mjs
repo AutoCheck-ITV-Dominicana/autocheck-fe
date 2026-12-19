@@ -6,9 +6,17 @@ import tls from "node:tls";
 import { frontendProxy } from "./frontend-proxy.mjs";
 
 const keys = { key: readFileSync("/tls/key.pem"), cert: readFileSync("/tls/cert.pem") };
-const users = new Map(["ciudadano", "inspector", "admin"].map((role, index) => [
-  role + "1@example.test", { id: "12000000-0000-4000-8000-00000000000" + (index + 1), password: "Abc12345" },
-]));
+const users = new Map([
+  ["ciudadano1@example.test", { id: "12000000-0000-4000-8000-000000000001", password: "Abc12345" }],
+  ["inspector1@example.test", { id: "12000000-0000-4000-8000-000000000002", password: "Abc12345" }],
+  ["admin1@example.test", { id: "12000000-0000-4000-8000-000000000003", password: "Abc12345" }],
+  ["inspector.e2e@example.test", { id: "12000000-0000-4000-8000-000000000011", password: "Abc12345" }],
+  ["inspector.este@example.test", { id: "12000000-0000-4000-8000-000000000012", password: "Abc12345" }],
+  ["inspector.santiago@example.test", { id: "12000000-0000-4000-8000-000000000013", password: "Abc12345" }],
+  ["inspector.romana@example.test", { id: "12000000-0000-4000-8000-000000000014", password: "Abc12345" }],
+  ["inspector.sancristobal@example.test", { id: "12000000-0000-4000-8000-000000000015", password: "Abc12345" }],
+  ["inspector.puertoplata@example.test", { id: "12000000-0000-4000-8000-000000000016", password: "Abc12345" }],
+]);
 const sessions = new Map();
 const recovery = new Map();
 const usedRecoveryHashes = new Set();
