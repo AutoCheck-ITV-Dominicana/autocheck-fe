@@ -165,6 +165,7 @@ services:
         # Public JWT for the isolated Realtime container only.
         NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: ${AUTOCHECK_E2E_REALTIME_PUBLISHABLE_KEY:-eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJyb2xlIjoiYW5vbiIsImlzcyI6InN1cGFiYXNlLWRlbW8iLCJleHAiOjQxMDI0NDQ4MDB9.R5kz4ddMwmcO0yKl57EKJ2Nu6x7CiIWTbqMBiBu41lk}
     environment:
+      AUTOCHECK_E2E_FULLSTACK: "1"
       AUTOCHECK_API_URL: http://postgres:8080
       AUTOCHECK_APP_ORIGIN: https://127.0.0.1:${AUTOCHECK_E2E_FRONTEND_PORT:-3400}
       DATABASE_URL: postgres://postgres:e2e-only@postgres:5432/autocheck

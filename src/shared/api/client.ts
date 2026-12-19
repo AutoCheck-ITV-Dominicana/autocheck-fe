@@ -161,7 +161,8 @@ export function createApiClient(options: Options) {
         const response = await fetcher(readinessUrl, {
           cache: "no-store", redirect: "error", signal: deadline,
         });
-        if (response.status !== 200) {
+        const media = response.headers.get("Content-Type")?.split(";", 1)[0].trim().toLowerCase();
+        if (response.status !== 200 || media !== "application/json") {
           await response.body?.cancel();
           return false;
         }
