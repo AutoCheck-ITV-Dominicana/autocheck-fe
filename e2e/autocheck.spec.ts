@@ -8,6 +8,13 @@ const api = "http://127.0.0.1:" + (process.env.AUTOCHECK_E2E_BACKEND_PORT ?? "34
 const certificateId = "00000000-0000-4000-8000-000000000002";
 const missingCertificateId = "00000000-0000-4000-8000-000000000003";
 
+test("comprueba la API configurada desde el servidor de Next", async ({ request }) => {
+  const response = await request.get("/api/health/backend");
+  expect(response.status()).toBe(200);
+  expect(response.headers()["cache-control"]).toBe("no-store");
+  expect(await response.json()).toEqual({ status: "ready" });
+});
+
 test("IH-01 / RS-02 mantiene visible la navegación pública y el catálogo de demostración", async ({ page }, info) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.route("https://maps.google.com/**", route => route.fulfill({ body: "Mapa de prueba" }));
