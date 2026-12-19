@@ -39,9 +39,12 @@ type UsuarioActualizado = { id: UUID; correo: string; nombre: string; celular: s
 type Usuario = UsuarioActualizado & { cedula: string | null }
 type Acceso = Omit<UsuarioActualizado, "id" | "correo" | "nombre" | "celular"> & { usuarioId: UUID }
 type VehiculoInput = { matricula: string /* 1–20, ^[A-Za-z0-9-]+$ */; vin: string /* 17, ^[A-HJ-NPR-Za-hj-npr-z0-9]+$ */; anio: Int /* 1900–2100 */; modeloId: UUID /* no vacío */; colorId: UUID /* no vacío */; version?: Version | null }
-type Vehiculo = Omit<VehiculoInput, "version"> & { id: UUID; version: Version; archivadoUtc: Utc | null }
+type Vehiculo = Omit<VehiculoInput, "version"> & { id: UUID; version: Version; archivadoUtc: Utc | null; catalogo?: VehiculoCatalogo }
+type VehiculoCatalogo = { marcaId: UUID | null; marca: string | null; modelo: string; color: string; modeloActivo: boolean; colorActivo: boolean }
 type CatalogoTipo = "marcas" | "modelos" | "colores" | "categorias" | "defectos-categorias-v1" | "defectos-subcategorias-v1"
 type CatalogoItem = { id: UUID; nombre: string; padreId: UUID | null }
+type SolicitudCatalogoInput = { tipo: "modelos" | "colores"; nombre: string; marcaId?: UUID | null; marca?: string | null }
+type SolicitudCatalogo = { id: UUID; tipo: "modelos" | "colores"; nombre: string; marca: string | null; estado: "PENDIENTE" | "DISPONIBLE" | "RECHAZADA"; catalogoId: UUID | null; motivo: string | null; opcion?: CatalogoItem | null }
 
 type CentroInput = { nombre: string /* 1–120 */; direccion: string /* 1–300 */; activo?: boolean /* true */ }
 type Centro = Required<CentroInput> & { id: UUID }
@@ -285,11 +288,27 @@ type Asistencia = { respuesta: string; categoria: CategoriaAsistencia; codigo: C
 #### `[GET] /api/catalogos/{tipo}` — ConsultarCatalogo · IU-01
 
 - **Auth** `Bearer [SesionActiva]`
-- **Headers / Query / Route** Ruta `{ tipo: CatalogoTipo }`; query `Offset<"nombre"> & { padreId?: UUID }`
+- **Headers / Query / Route** Ruta `{ tipo: CatalogoTipo }`; query `Offset<"nombre" | "frecuencia"> & { padreId?: UUID; q?: string }`
 - **Response** `200` `OffsetPage<CatalogoItem>`
 - **Errores Específicos** 404 RECURSO_NO_ENCONTRADO (tipo fuera del catálogo)
-- **Efectos / Reglas Críticas** Orden `nombre asc`.
+- **Efectos / Reglas Críticas** Orden predeterminado `nombre asc`. Solo marcas y colores admiten `frecuencia`; la búsqueda `q` (máximo 80 caracteres) se admite en marcas, modelos y colores.
 
+
+#### `[GET] /api/catalogos/solicitudes` — ListarSolicitudesCatalogo · IU-01
+
+- **Auth** `Bearer [SesionActiva]`
+- **Headers / Query / Route** Query `Pag & { id?: UUID }`
+- **Response** `200` `OffsetPage<SolicitudCatalogo>`
+- **Errores Específicos** Aplica el contrato transversal.
+- **Efectos / Reglas Críticas** Solo solicitudes del ciudadano autenticado, por fecha e ID descendentes.
+
+#### `[POST] /api/catalogos/solicitudes` — SolicitarCatalogo · IU-01
+
+- **Auth** `Bearer [SesionActiva]`
+- **Request Body** `SolicitudCatalogoInput`
+- **Response** `200` `SolicitudCatalogo`
+- **Errores Específicos** Aplica el contrato transversal.
+- **Efectos / Reglas Críticas** Reutiliza la solicitud equivalente pendiente. Exige una marca para modelos.
 
 ## Centros, rampas y citas
 
@@ -632,4 +651,4 @@ El payload de `actualizada` dentro del sobre de Supabase sigue este esquema.
 | PDF y QR | DEC-LIFECYCLE-01 C04 incluye 503 de dependencia aunque la tabla corta de `endpoints.md` para PDF lo omita. C05 y el contrato QR v1.3 usan cuatro campos públicos, con 404/409 para ausencia/integridad. |
 | Asistencia | Usar los tres campos de `Asistencia` incluso para error HTTP de la aplicación. La UI aplica contingencia local ante aborto/red; la distingue de un 503 recibido. |
 
-Inventario de 57 operaciones de negocio, dos rutas de salud y dos montajes condicionales de documentación. Las fichas tipadas alimentan el generador. Cualquier edición de este archivo cambia su huella de procedencia y requiere sincronizar el derivado para que pase `contract:check`.
+Inventario de 59 operaciones de negocio, dos rutas de salud y dos montajes condicionales de documentación. Las fichas tipadas alimentan el generador. Cualquier edición de este archivo cambia su huella de procedencia y requiere sincronizar el derivado para que pase `contract:check`.

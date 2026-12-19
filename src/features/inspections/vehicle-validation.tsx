@@ -43,7 +43,11 @@ export function VehicleValidation({ vehicle, unavailable = false, onValidated }:
       </div>
       <div className="rounded-control border border-border-soft bg-surface-soft/30 p-3.5">
         <dt className="text-xs font-semibold tracking-wider text-muted uppercase">Modelo</dt>
-        <dd className="mt-1 font-mono text-xs text-muted">{vehicle.modeloId}</dd>
+        <dd className="mt-1 font-mono text-xs text-muted">{vehicle.catalogo ? [vehicle.catalogo.marca, vehicle.catalogo.modelo].filter(Boolean).join(" ") : "No especificado"}</dd>
+      </div>
+      <div className="rounded-control border border-border-soft bg-surface-soft/30 p-3.5">
+        <dt className="text-xs font-semibold tracking-wider text-muted uppercase">Color</dt>
+        <dd className="mt-1 font-semibold text-primary">{vehicle.catalogo?.color ?? "No especificado"}</dd>
       </div>
     </dl>
     {!continued && <div className="space-y-4 border-t border-border-soft pt-4">

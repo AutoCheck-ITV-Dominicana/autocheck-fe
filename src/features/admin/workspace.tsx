@@ -185,6 +185,9 @@ export async function VehicleLookup({ search, role }: { search: Search; role: "A
         <span className="grid size-12 place-items-center rounded-control bg-surface-soft text-brand-primary"><CarFront className="size-6" aria-hidden /></span>
         <div>
           <h2 className="text-xl font-bold text-primary">{result.body.matricula}</h2>
+          {result.body.catalogo && <p className="text-sm text-muted">
+            {result.body.catalogo.marca} {result.body.catalogo.modelo} · {result.body.catalogo.color}
+          </p>}
           <p className="text-sm text-muted">VIN {result.body.vin} · Año {result.body.anio}</p>
         </div>
       </div>
