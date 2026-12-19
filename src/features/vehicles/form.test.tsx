@@ -21,9 +21,10 @@ it("limpia el modelo cuando cambia la marca", async () => {
   const save = vi.fn();
   render(<VehicleForm values={values} brands={[{ id: brand, nombre: "Uno", padreId: null }, { id: otherBrand, nombre: "Dos", padreId: null }]}
     models={[{ id: model, nombre: "Modelo uno", padreId: brand }]} colors={[{ id: color, nombre: "Azul", padreId: null }]} save={save} />);
-  expect(screen.getByLabelText("Modelo")).toHaveValue(model);
-  await user.selectOptions(screen.getByLabelText("Marca"), otherBrand);
-  expect(screen.getByLabelText("Modelo")).toHaveValue("");
+  expect(screen.getByRole("spinbutton", { name: "Modelo" })).toHaveAttribute("aria-valuetext", "Modelo uno");
+  await user.click(screen.getByRole("button", { name: "Siguiente marca" }));
+  expect(screen.getByRole("spinbutton", { name: "Marca" })).toHaveAttribute("aria-valuetext", "Dos");
+  expect(screen.getByRole("spinbutton", { name: "Modelo" })).toHaveAttribute("aria-valuetext", "Selecciona un modelo");
   await user.click(screen.getByRole("button", { name: "Guardar vehículo" }));
   expect(save).not.toHaveBeenCalled();
 });
@@ -32,6 +33,20 @@ it("valida los límites del año y el conjunto de caracteres del VIN", () => {
   expect(vehicleForm.safeParse(values).success).toBe(true);
   expect(vehicleForm.safeParse({ ...values, anio: "2101" }).success).toBe(false);
   expect(vehicleForm.safeParse({ ...values, vin: "I2345678912345678" }).success).toBe(false);
+});
+
+it("permite seleccionar el año usando la ruedita sin escribirlo a mano", async () => {
+  const user = userEvent.setup();
+  const save = vi.fn().mockResolvedValue({ kind: "ok", message: "Guardado." });
+  render(<VehicleForm values={values} brands={[{ id: brand, nombre: "Uno", padreId: null }]}
+    models={[{ id: model, nombre: "Modelo uno", padreId: brand }]} colors={[{ id: color, nombre: "Azul", padreId: null }]} save={save} />);
+  const wheel = screen.getByRole("spinbutton", { name: "Año" });
+  expect(wheel).toHaveAttribute("aria-valuetext", "2020");
+  await user.click(screen.getByRole("button", { name: "Año más reciente" }));
+  await user.click(screen.getByRole("button", { name: "Año más reciente" }));
+  expect(wheel).toHaveAttribute("aria-valuetext", "2022");
+  await user.click(screen.getByRole("button", { name: "Guardar vehículo" }));
+  expect(save).toHaveBeenCalledWith(expect.objectContaining({ anio: "2022" }));
 });
 
 it("muestra el resultado incierto cuando se rechaza el guardado", async () => {
@@ -78,4 +93,17 @@ it("valida las variantes mutuamente excluyentes de solicitud de catálogo", () =
   expect(catalogRequestInput.safeParse({ tipo: "colores", nombre: "Azul", marcaId: brand }).success).toBe(false);
   expect(catalogRequestInput.safeParse({ tipo: "colores", nombre: "Azul", marcaId: null }).success).toBe(true);
   expect(catalogRequestInput.safeParse({ tipo: "colores", nombre: "<script>" }).success).toBe(false);
+});
+
+it("conserva el modelo al seleccionar de nuevo su marca y muestra años hasta 2100", async () => {
+  const user = userEvent.setup();
+  const save = vi.fn().mockResolvedValue({ kind: "ok", message: "Guardado." });
+  render(<VehicleForm values={{ ...values, anio: "2030" }} brands={[{ id: brand, nombre: "Uno", padreId: null }]}
+    models={[{ id: model, nombre: "Modelo uno", padreId: brand }]} colors={[{ id: color, nombre: "Azul", padreId: null }]} save={save} />);
+  expect(screen.getByRole("spinbutton", { name: "Año" })).toHaveAttribute("aria-valuetext", "2030");
+  screen.getByRole("spinbutton", { name: "Marca" }).focus();
+  await user.keyboard("{End}");
+  expect(screen.getByRole("spinbutton", { name: "Modelo" })).toHaveAttribute("aria-valuetext", "Modelo uno");
+  await user.click(screen.getByRole("button", { name: "Guardar vehículo" }));
+  expect(save).toHaveBeenCalledWith(expect.objectContaining({ anio: "2030", modeloId: model }));
 });

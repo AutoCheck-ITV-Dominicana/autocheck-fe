@@ -13,7 +13,7 @@ export function PortalPage({ children }: { children: ReactNode }) {
 }
 
 export function AcademicDisclaimerBanner() {
-  return <p className="rounded-control border border-border-soft border-s-4 border-s-brand-accent bg-surface-soft px-4 py-3 text-sm font-medium text-primary">
+  return <p className="rounded-control border border-border-soft border-s-2 border-s-brand-indicator bg-surface-soft px-3.5 py-2 text-xs font-medium text-muted">
     AutoCheck es un prototipo académico sin validez legal ni oficial ante INTRANT.
   </p>;
 }
@@ -62,7 +62,7 @@ export function PortalNavigation({ label, items, horizontal = false, onNavigate,
   header?: ReactNode; action?: NavigationAction;
 }) {
   return <nav id={id} aria-label={label} className={cn(
-    !horizontal && "rounded-panel border border-border-soft bg-surface-soft p-3 shadow-panel",
+    !horizontal && "rounded-panel border border-border-soft bg-surface-soft p-3",
     className,
   )}>
     {!horizontal && header && <div className="mb-3 border-b border-border-soft px-2 pb-3">{header}</div>}
@@ -77,8 +77,8 @@ export function PortalNavigation({ label, items, horizontal = false, onNavigate,
             ? "flex min-h-11 items-center gap-2 rounded-control border-b-2 border-transparent px-4 py-2 text-sm font-medium text-muted transition-colors hover:bg-surface-soft hover:text-primary"
             : "flex min-h-11 items-center gap-3 rounded-control border-s-4 border-transparent px-4 py-2.5 text-sm font-medium text-primary wrap-anywhere transition-colors hover:bg-brand-tint/60",
           current && (horizontal
-            ? "border-brand-primary bg-surface-soft font-semibold text-brand-primary"
-            : "border-brand-primary bg-surface-elevated font-semibold text-brand-primary shadow-xs"),
+            ? "border-brand-indicator bg-surface-soft font-semibold text-brand-primary"
+            : "border-brand-indicator bg-surface-elevated font-semibold text-brand-primary-hover"),
         )}>{!horizontal && <Icon aria-hidden="true" className="size-4 shrink-0" />}{label}</Link>
       </li>;
     })}</ul>
@@ -86,7 +86,7 @@ export function PortalNavigation({ label, items, horizontal = false, onNavigate,
 }
 
 export function Topbar({ children, actions }: { children: ReactNode; actions?: ReactNode }) {
-  return <header className="flex flex-wrap items-center justify-between gap-4 rounded-panel border border-border-soft bg-surface-elevated px-4 py-3 shadow-panel sm:px-6">
+  return <header className="flex flex-wrap items-center justify-between gap-4 rounded-panel border border-border-soft bg-surface-elevated px-4 py-3 sm:px-6">
     <div className="flex items-center gap-3 font-semibold text-primary">{children}</div>
     {actions}
   </header>;
@@ -103,7 +103,7 @@ export function PageHeader({ title, description, actions }: { title: string; des
 }
 
 export function Card({ className, ...props }: ComponentProps<"div">) {
-  return <div {...props} className={cn("min-w-0 rounded-panel border border-border-soft bg-surface-elevated p-4 shadow-panel sm:p-6", className)} />;
+  return <div {...props} className={cn("min-w-0 rounded-panel border border-border-soft bg-surface-elevated p-4 sm:p-6", className)} />;
 }
 
 export function Breadcrumb({ items }: { items: readonly NavigationItem[] }) {

@@ -85,9 +85,16 @@ export async function AdminDashboard() {
   const admin = await requireRole("Administrador");
   if (!admin) return <AlertBanner variant="error">Sesión no disponible.</AlertBanner>;
   const today = dominicanDay();
-  const metrics = hasAdminAccess(admin, sectionAccess.reports)
-    ? await portalRequest("GET /api/reportes/inspecciones", { query: { desde: today, hasta: today, centroId: admin.centroId ?? undefined } })
-    : null;
+  const [metrics, pendingCitas] = await Promise.all([
+    hasAdminAccess(admin, sectionAccess.reports)
+      ? portalRequest("GET /api/reportes/inspecciones", { query: { desde: today, hasta: today, centroId: admin.centroId ?? undefined } })
+      : null,
+    hasAdminAccess(admin, sectionAccess.centers)
+      ? portalRequest("GET /api/citas", { query: { estado: "CONFIRMADA", pagina: 1, tamano: 20 } })
+      : null,
+  ]);
+  const confirmedCount = pendingCitas?.ok ? pendingCitas.body.items.length : 0;
+  const unassignedCount = pendingCitas?.ok ? pendingCitas.body.items.filter(item => !item.inspectorId).length : 0;
   const links = [
     { allowed: admin.permisos.includes("centros.gestionar"), href: "/admin/centros", title: "Centros y rampas", text: "Configura la operación y los horarios.", icon: Building2 },
     { allowed: admin.permisos.includes("usuarios.gestionar"), href: "/admin/usuarios", title: "Usuarios y roles", text: "Gestiona los accesos asignados.", icon: UsersRound },
@@ -106,6 +113,21 @@ export async function AdminDashboard() {
         )}
       </div>
     </Card>
+    {pendingCitas && !pendingCitas.ok && <AlertBanner variant="error">{portalError(pendingCitas)}</AlertBanner>}
+    {pendingCitas?.ok && (
+      <Card className="flex flex-wrap items-center justify-between gap-4 border-s-4 border-s-brand-indicator bg-surface-soft/50">
+        <div className="space-y-0.5">
+          <p className="text-sm font-bold text-primary">
+            {confirmedCount} {confirmedCount === 1 ? "cita confirmada" : "citas confirmadas"} {confirmedCount === 20 ? "(primera página)" : ""}
+            {unassignedCount > 0 ? ` · ${unassignedCount} ${unassignedCount === 1 ? "pendiente de asignar" : "pendientes de asignar"}` : confirmedCount < 20 ? " · Sin pendientes de asignar" : ""}
+          </p>
+          <p className="text-xs text-muted">Asigna un inspector activo del mismo centro para iniciar la inspección.</p>
+        </div>
+        <ActionLink href="/admin/citas">
+          <CalendarCheck className="size-4" aria-hidden /> Revisar y asignar
+        </ActionLink>
+      </Card>
+    )}
     {metrics?.ok ? <>
       <MetricsCards metrics={metrics.body} />
       <WeeklyVolume today={today} center={admin.centroId ?? undefined} />

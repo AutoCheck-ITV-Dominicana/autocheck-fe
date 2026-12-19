@@ -20,8 +20,8 @@ export function ErrorState({ message, retry }: { message: string; retry?: () => 
 export function AlertBanner({ children, variant = "notice" }: { children: ReactNode; variant?: "notice" | "error" }) {
   return <div role={variant === "error" ? "alert" : "status"}
     className={variant === "error"
-      ? "rounded-control border border-status-rejected/30 border-s-4 border-s-status-rejected bg-status-rejected-bg/60 p-3.5 text-sm font-medium text-status-rejected"
-      : "rounded-control border border-border-soft border-s-4 border-s-brand-accent bg-surface-soft p-4 text-sm text-primary"}>{children}</div>;
+      ? "rounded-control border border-status-rejected/30 border-s-2 border-s-status-rejected bg-status-rejected-bg/60 p-3 text-sm font-medium text-status-rejected"
+      : "rounded-control border border-border-soft border-s-2 border-s-brand-indicator bg-surface-soft p-3 text-sm text-primary"}>{children}</div>;
 }
 
 export function Toast({ message, variant = "notice", onDismiss }: {

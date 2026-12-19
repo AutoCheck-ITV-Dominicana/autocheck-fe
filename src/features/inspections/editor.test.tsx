@@ -82,4 +82,32 @@ describe("editor de inspección", () => {
     await user.click(screen.getByRole("button", { name: "Cargar la última versión" }));
     expect(refresh).toHaveBeenCalledOnce();
   });
+
+  it("muestra todos los defectos guardados y todas las categorías disponibles en el resumen", () => {
+    const nineCategories = [
+      "ALUMBRADO", "CHASIS", "DIRECCION", "EMISIONES", "FRENOS",
+      "IDENTIFICACION", "NEUMATICOS", "SEGURIDAD", "SUSPENSION",
+    ].map((nombre, index) => ({ id: `20000000-0000-4000-8000-00000000000${index}`, nombre, padreId: null }));
+    render(
+      <InspectionEditor
+        initial={{
+          ...initial,
+          defectos: [
+            { categoria: "ALUMBRADO", subcategoria: "FAROS", descripcion: "Faro izquierdo fundido", severidad: "Leve", cantidad: 1 },
+          ],
+        }}
+        categories={nineCategories}
+        subcategories={[]}
+      />,
+    );
+    const summary = screen.getByRole("heading", { name: "Resumen de inspección" }).parentElement!;
+    expect(within(summary).getByText("Defectos guardados (1)")).toBeVisible();
+    expect(within(summary).getByText("ALUMBRADO · FAROS")).toBeVisible();
+    expect(within(summary).getByText("Faro izquierdo fundido")).toBeVisible();
+    expect(within(summary).getByText("Cantidad: 1")).toBeVisible();
+    expect(within(summary).getByText("Categorías disponibles (9)")).toBeVisible();
+    for (const cat of nineCategories) {
+      expect(within(summary).getByText(cat.nombre)).toBeVisible();
+    }
+  });
 });

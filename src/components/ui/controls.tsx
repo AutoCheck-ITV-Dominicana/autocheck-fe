@@ -2,7 +2,7 @@ import Link from "next/link";
 import type { ComponentProps, ReactNode } from "react";
 import { cn } from "./classes";
 
-const control = "w-full min-w-0 min-h-12 rounded-control border border-subtle bg-surface-elevated px-3.5 py-2.5 text-sm text-primary shadow-xs transition-colors placeholder:text-subtle focus:border-brand-primary disabled:cursor-not-allowed disabled:bg-surface-soft aria-invalid:border-status-rejected";
+const control = "w-full min-w-0 min-h-12 rounded-control border border-border-control bg-surface-elevated px-3 py-2 text-sm text-primary transition-colors placeholder:text-subtle hover:border-brand-primary/50 focus:border-brand-primary focus:outline-none focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-brand-primary disabled:cursor-not-allowed disabled:bg-surface-soft aria-invalid:border-status-rejected";
 
 type ButtonProps = Omit<ComponentProps<"button">, "size"> & {
   variant?: "primary" | "secondary" | "danger" | "accent";
@@ -13,9 +13,9 @@ export function Button({ variant = "primary", size = "default", type = "button",
   return <button {...props} type={type} className={cn(
     "inline-flex cursor-pointer items-center justify-center gap-2 rounded-control px-4 py-2 text-sm font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-60",
     size === "touch" ? "min-h-11 min-w-11" : "min-h-10",
-    variant === "primary" && "bg-brand-primary text-on-brand shadow-xs hover:bg-brand-primary-hover",
-    variant === "secondary" && "border border-border-soft bg-surface-elevated text-primary hover:bg-surface-soft",
-    variant === "accent" && "bg-brand-accent text-on-brand shadow-xs hover:bg-status-alert",
+    variant === "primary" && "bg-brand-primary text-on-brand hover:bg-brand-primary-hover",
+    variant === "secondary" && "border border-border-control bg-surface-elevated text-primary hover:border-brand-primary/60 hover:bg-surface-soft",
+    variant === "accent" && "bg-brand-accent text-on-brand hover:bg-status-alert",
     variant === "danger" && "bg-status-rejected text-on-brand hover:opacity-95",
     className,
   )} />;
@@ -28,14 +28,14 @@ export function Input({ className, ...props }: ComponentProps<"input">) {
 export function ActionLink({ secondary = false, className, ...props }: ComponentProps<typeof Link> & { secondary?: boolean }) {
   return <Link {...props} className={cn(
     "inline-flex min-h-11 items-center justify-center gap-2 rounded-control px-4 py-2 text-sm font-semibold transition-colors",
-    secondary ? "border border-brand-primary bg-surface-elevated text-brand-primary hover:bg-surface-soft"
-      : "bg-brand-primary text-on-brand shadow-xs hover:bg-brand-primary-hover", className,
+    secondary ? "border border-brand-primary/70 bg-surface-elevated text-brand-primary hover:bg-surface-soft"
+      : "bg-brand-primary text-on-brand hover:bg-brand-primary-hover", className,
   )} />;
 }
 
 export function ButtonLink({ className, ...props }: ComponentProps<typeof Link>) {
   return <Link {...props} className={cn(
-    "inline-flex min-h-11 items-center justify-center gap-2 rounded-control border border-border-soft bg-surface-elevated px-4 py-2 text-sm font-semibold text-primary transition-colors hover:bg-surface-soft",
+    "inline-flex min-h-11 items-center justify-center gap-2 rounded-control border border-border-control bg-surface-elevated px-4 py-2 text-sm font-semibold text-primary transition-colors hover:border-brand-primary/60 hover:bg-surface-soft",
     className,
   )} />;
 }

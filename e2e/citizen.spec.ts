@@ -8,6 +8,15 @@ import { authorize, endpoint, freeSlot, futureSlot, idem, loginPage, prepareInsp
 
 const fullStack = process.env.AUTOCHECK_E2E_FULLSTACK === "1";
 
+async function chooseYear(page: Page, year: number) {
+  const wheel = page.getByRole("spinbutton", { name: "Año", exact: true });
+  const current = Number(await wheel.getAttribute("aria-valuetext"));
+  for (let index = 0; index < Math.abs(current - year); index++) {
+    await wheel.press(current > year ? "ArrowDown" : "ArrowUp");
+  }
+  await expect(wheel).toHaveAttribute("aria-valuetext", String(year));
+}
+
 async function login(page: Page) {
   if (fullStack) await loginPage(page, "citizen");
   else {
@@ -24,19 +33,20 @@ async function createVehicle(page: Page) {
   const plate = "E2E-" + suffix;
   await page.getByLabel("Matrícula").filter({ visible: true }).fill(plate);
   await page.getByLabel("VIN").filter({ visible: true }).fill("E2EAC" + suffix);
-  await page.getByLabel("Año").filter({ visible: true }).fill("2020");
-  await page.getByRole("combobox", { name: "Marca", exact: true }).filter({ visible: true }).selectOption({ index: 1 });
-  await page.getByRole("combobox", { name: "Modelo", exact: true }).filter({ visible: true }).selectOption({ index: 1 });
-  await page.getByLabel("Color").filter({ visible: true }).selectOption({ index: 1 });
+  await chooseYear(page, 2020);
+  await page.getByRole("spinbutton", { name: "Marca", exact: true }).press("ArrowDown");
+  await expect(page.getByRole("spinbutton", { name: "Modelo", exact: true })).toHaveAttribute("aria-valuemax", /^[1-9]\d*$/);
+  await page.getByRole("spinbutton", { name: "Modelo", exact: true }).press("ArrowDown");
+  await page.getByRole("spinbutton", { name: "Color", exact: true }).press("ArrowDown");
   await page.getByRole("button", { name: "Guardar vehículo" }).click();
   return plate;
 }
 
 async function selectSlot(page: Page, starts?: string) {
   const center = starts
-    ? page.getByRole("heading", { name: "Centro E2E", exact: true }).locator("..")
+    ? page.getByRole("listitem").filter({ has: page.getByRole("button", { name: /Centro E2E/ }) })
     : page;
-  await center.getByRole("link", { name: "Seleccionar centro" }).first().click();
+  await center.getByRole("link", { name: "Elegir" }).first().click();
   await page.getByLabel("Fecha (Santo Domingo)").fill(dominicanDay(starts ?? futureSlot(3)));
   await page.getByRole("button", { name: "Consultar horarios" }).click();
   const slots = page.getByRole("list", { name: "Horarios libres" });
@@ -248,7 +258,7 @@ test("PA-03/04/12a crea vehículo, reserva, confirma el pago y cancela la cita",
   await expect(page.getByRole("main").getByText("Cancelada", { exact: true }).filter({ visible: true })).toBeVisible();
 
   await page.getByRole("link", { name: "Reservar otro horario" }).click();
-  await expect(page.getByRole("link", { name: "Seleccionar centro" }).first()).toBeVisible();
+  await expect(page.getByRole("link", { name: "Elegir" }).first()).toBeVisible();
 
   if (fullStack && info.project.name === "desktop-chromium") {
     const other = await browser.newContext({ ignoreHTTPSErrors: true });
@@ -289,7 +299,7 @@ for (const [scenario, message] of [
     await page.getByRole("main").getByRole("link", { name: "Agendar inspección" }).click();
     await page.getByRole("link", { name: "Registrar vehículo para agendar" }).click();
     const plate = await createVehicle(page);
-    await expect(page.getByRole("link", { name: "Seleccionar centro" }).first()).toBeVisible();
+    await expect(page.getByRole("link", { name: "Elegir" }).first()).toBeVisible();
     await selectSlot(page);
     await expect(page.getByRole("definition").filter({ hasText: plate })).toBeVisible();
     await page.getByRole("button", { name: "Simular pago" }).click();
@@ -393,7 +403,7 @@ test("DF-05 selecciona solo el vehículo activo de un rechazo propio", async ({ 
   await expect(page.getByRole("main").getByText("Reinspección vinculada al resultado previo.", { exact: true }).filter({ visible: true })).toBeVisible();
   await page.goto(link + "&anterior=" + inspection.id.toUpperCase() + "&vehiculo=" + vehicle.id.toUpperCase());
   await expect(page.getByRole("main").getByText("Reinspección vinculada al resultado previo.", { exact: true }).filter({ visible: true })).toBeVisible();
-  const centers = page.getByRole("link", { name: "Seleccionar centro" });
+  const centers = page.getByRole("link", { name: "Elegir" });
   await expect(centers.first()).toHaveAttribute("href", new RegExp("vehiculo=" + vehicle.id));
   await expect(page.getByRole("heading", { name: "Selecciona el vehículo" })).toHaveCount(0);
 });
@@ -409,7 +419,7 @@ test("edita el perfil, solicita un modelo y crea, actualiza y archiva un vehícu
   await page.reload();
   await expect(page.getByLabel("Celular").filter({ visible: true })).toHaveValue("8095550101");
   await page.goto("/ciudadano/vehiculos/nuevo");
-  await page.getByRole("combobox", { name: "Marca", exact: true }).selectOption({ index: 1 });
+  await page.getByRole("spinbutton", { name: "Marca", exact: true }).press("ArrowDown");
   await page.getByRole("textbox", { name: "Buscar modelo" }).fill("Modelo Ausente E2E");
   await expect(page.getByRole("status").getByText("Sin coincidencias.")).toBeVisible();
   await page.getByRole("button", { name: "Solicitar incorporación" }).click();
@@ -429,7 +439,7 @@ test("edita el perfil, solicita un modelo y crea, actualiza y archiva un vehícu
   const plate = await createVehicle(page);
   await expect(page.getByRole("heading", { name: plate, exact: true })).toBeVisible();
   await page.getByRole("link", { name: "Editar vehículo" }).click();
-  await page.getByRole("textbox", { name: "Año", exact: true }).fill("2024");
+  await chooseYear(page, 2024);
   await page.getByRole("button", { name: "Guardar vehículo" }).click();
   await expect(page.getByRole("definition").filter({ hasText: /^2024$/ })).toBeVisible();
   await page.getByRole("link", { name: "Editar vehículo" }).click();

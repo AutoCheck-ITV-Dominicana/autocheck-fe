@@ -38,6 +38,7 @@ describe("directorio público de centros", () => {
     expect(data).toEqual({ source: "database", items: [{
       id: "center-id", nombre: "Centro", direccion: "Santiago", rampas: 0,
       provincia: "Santiago", municipio: "Santiago de los Caballeros",
+      lat: null, lng: null,
     }] });
     expect(query).toHaveBeenCalledWith(expect.stringMatching(/FILTER \(WHERE r\."Active"\)[\s\S]*WHERE c\."Active" = true/));
   });

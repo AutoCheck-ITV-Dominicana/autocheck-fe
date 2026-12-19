@@ -1,17 +1,20 @@
 @import "tailwindcss";
 
 @theme {
-  --font-sans: Inter, ui-sans-serif, system-ui, sans-serif;
+  /* Stitch — Blueprint Enterprise tokens */
+  --font-sans: var(--font-inter), "Inter", ui-sans-serif, system-ui, sans-serif;
   --color-surface: #f8f9ff;
   --color-surface-elevated: #ffffff;
   --color-surface-soft: #eef4ff;
   --color-surface-subtle: #e4efff;
-  --color-border-soft: #dbe9ff;
-  --color-primary: #001e4d;
+  --color-border-soft: #d8e8ff;
+  --color-border-control: #858a9c;
+  --color-primary: #0c1d2d;
   --color-muted: #434654;
   --color-subtle: #737685;
   --color-brand-primary: #0052cc;
-  --color-brand-primary-hover: #0045ae;
+  --color-brand-primary-hover: #003d9b;
+  --color-brand-indicator: #cf6625;
   --color-brand-accent: #a64a15;
   --color-brand-tint: #d8e8ff;
   --color-on-brand: #ffffff;
@@ -24,32 +27,48 @@
   --color-status-alert: #783200;
   --color-status-alert-bg: #ffedd5;
   --color-overlay: #001e4d;
-  --radius-control: 0.5rem;
-  --radius-panel: 0.75rem;
-  --shadow-panel: 0 4px 20px rgb(0 30 77 / 0.06);
-  --text-page-title: 2rem;
-  --text-page-title--line-height: 2.5rem;
+  --radius-control: 0.25rem;
+  --radius-panel: 0.5rem;
+  --shadow-panel: none;
+  --shadow-overlay: 0 4px 20px rgb(0 30 77 / 0.08);
+  --text-page-title: 1.75rem;
+  --text-page-title--line-height: 2.25rem;
 }
 
 @layer base {
+  :root {
+    color-scheme: light;
+    scrollbar-color: var(--color-border-control) transparent;
+    scrollbar-width: thin;
+  }
+
   html {
     @media (prefers-reduced-motion: no-preference) {
       scroll-behavior: smooth;
     }
   }
-  body { @apply bg-surface font-sans text-primary antialiased; }
+
+  body {
+    @apply bg-surface font-sans text-primary antialiased;
+    font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+  }
+
+  h1, h2, h3 {
+    letter-spacing: -0.02em;
+  }
+
   a { @apply text-brand-primary; }
   :focus-visible { @apply outline-2 outline-offset-2 outline-brand-primary; }
 }
 
 .blueprint-grid {
   background-image:
-    linear-gradient(to right, rgb(216 232 255 / 0.35) 1px, transparent 1px),
-    linear-gradient(to bottom, rgb(216 232 255 / 0.35) 1px, transparent 1px);
+    linear-gradient(to right, rgb(216 232 255 / 0.28) 1px, transparent 1px),
+    linear-gradient(to bottom, rgb(216 232 255 / 0.28) 1px, transparent 1px);
   background-size: 24px 24px;
 }
 
 .blueprint-dots {
-  background-image: radial-gradient(rgb(212 228 251 / 0.85) 1px, transparent 1px);
+  background-image: radial-gradient(rgb(212 228 251 / 0.7) 1px, transparent 1px);
   background-size: 16px 16px;
 }

@@ -1,8 +1,17 @@
-import { expect, test } from "@playwright/test";
+import { expect, test, type Page } from "@playwright/test";
 import { randomUUID } from "node:crypto";
 import { authorize, endpoint, freeSlot, futureSlot, loginPage } from "./fixtures/fullstack";
 import { actors } from "./fixtures/srs";
 import { dominicanDateTime, dominicanDay } from "../src/shared/dates/dominican";
+
+async function chooseYear(page: Page, year: number) {
+  const wheel = page.getByRole("spinbutton", { name: "Año", exact: true });
+  const current = Number(await wheel.getAttribute("aria-valuetext"));
+  for (let index = 0; index < Math.abs(current - year); index++) {
+    await wheel.press(current > year ? "ArrowDown" : "ArrowUp");
+  }
+  await expect(wheel).toHaveAttribute("aria-valuetext", String(year));
+}
 
 test.use({ actionTimeout: 12000 });
 
@@ -19,10 +28,11 @@ test("portal ciudadano registra vehículo, consulta disponibilidad, confirma y c
   await page.getByRole("link", { name: "Registrar vehículo" }).click();
   await page.getByLabel("Matrícula").fill(plate);
   await page.getByLabel("VIN").fill("E2EACWEBX" + suffix);
-  await page.getByLabel("Año", { exact: true }).fill("2024");
-  await page.getByRole("combobox", { name: "Marca", exact: true }).selectOption({ index: 1 });
-  await page.getByRole("combobox", { name: "Modelo", exact: true }).selectOption({ index: 1 });
-  await page.getByLabel("Color").selectOption({ index: 1 });
+  await chooseYear(page, 2024);
+  await page.getByRole("spinbutton", { name: "Marca", exact: true }).press("ArrowDown");
+  await expect(page.getByRole("spinbutton", { name: "Modelo", exact: true })).toHaveAttribute("aria-valuemax", /^[1-9]\d*$/);
+  await page.getByRole("spinbutton", { name: "Modelo", exact: true }).press("ArrowDown");
+  await page.getByRole("spinbutton", { name: "Color", exact: true }).press("ArrowDown");
   await page.getByRole("button", { name: "Guardar vehículo" }).click();
   await expect(page.getByRole("heading", { name: plate })).toBeVisible();
   const carId = new URL(page.url()).pathname.split("/").at(-1);
@@ -31,14 +41,14 @@ test("portal ciudadano registra vehículo, consulta disponibilidad, confirma y c
   expect(await car.json()).toMatchObject({ matricula: plate, anio: 2024 });
   await page.getByRole("link", { name: "Editar vehículo" }).click();
   await expect(page.getByRole("heading", { name: "Editar vehículo", exact: true })).toBeVisible();
-  await page.getByRole("textbox", { name: "Año", exact: true }).fill("2025");
+  await chooseYear(page, 2025);
   await page.getByRole("button", { name: "Guardar vehículo" }).click();
   await expect(page.getByRole("definition").filter({ hasText: /^2025$/ })).toBeVisible();
   const updated = await request.get(endpoint("/api/vehiculos/" + carId), { headers });
   expect(updated.ok()).toBe(true);
   expect(await updated.json()).toMatchObject({ anio: 2025 });
   await page.getByRole("link", { name: "Agendar inspección" }).click();
-  await page.getByRole("heading", { name: "Centro E2E", exact: true }).locator("..").getByRole("link", { name: "Seleccionar centro" }).click();
+  await page.getByRole("listitem").filter({ has: page.getByRole("button", { name: /Centro E2E/ }) }).getByRole("link", { name: "Elegir" }).click();
   await page.getByLabel("Fecha (Santo Domingo)").fill(day);
   await page.getByRole("button", { name: "Consultar horarios" }).click();
   await page.getByRole("link", { name: dominicanDateTime(start) }).first().click();

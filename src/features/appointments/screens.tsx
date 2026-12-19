@@ -17,6 +17,8 @@ import { Stepper } from "@/components/ui/stepper";
 import { dominicanDateTime, dominicanDay, isFutureInstant } from "@/shared/dates/dominican";
 import { civilDay, pageIndex, pageSize, timeInstant, uuid } from "@/shared/forms/portal-input";
 import type { EstadoCita } from "@/shared/api/contract.generated";
+import { enrichPublicCenter } from "@/features/centers/geo";
+import { BookingCenterPicker } from "./center-picker";
 import { CancelAppointment } from "./cancel";
 import { PaymentConfirmation } from "./payment-confirmation";
 import { Slots } from "./live";
@@ -169,29 +171,31 @@ async function SelectVehicle({ page }: { page: number }) {
   </>;
 }
 
-async function SelectCenter({ vehicle, previous, page }: { vehicle: string; previous?: string; page: number }) {
-  const result = await portalRequest("GET /api/centros", { query: { pagina: page, tamano: pageSize } });
-  if (!result?.ok) return <AlertBanner variant="error">{portalError(result)}</AlertBanner>;
-  return <>
+async function SelectCenter({ vehicle, previous }: { vehicle: string; previous?: string; page?: number }) {
+  const allCenters: { id: string; nombre: string; direccion: string }[] = [];
+  for (let currentPage = 1; currentPage <= 500000; currentPage++) {
+    const result = await portalRequest("GET /api/centros", { query: { pagina: currentPage, tamano: pageSize } });
+    if (!result?.ok) return <AlertBanner variant="error">{portalError(result)}</AlertBanner>;
+    allCenters.push(...result.body.items);
+    if (result.body.items.length < pageSize) break;
+  }
+  const enriched = allCenters.map((item) => enrichPublicCenter(item));
+
+  return <div className="space-y-4">
     <div className="space-y-1">
       <h2 className="text-xl font-semibold text-primary">Selecciona un centro</h2>
-      <p className="text-sm text-muted">{previous ? "Reinspección vinculada al resultado previo." : "Elige un centro de inspección activo."}</p>
+      {previous && <p className="text-sm text-muted">Reinspección vinculada al resultado previo.</p>}
+      <p className="text-sm text-muted">Activa tu ubicación para consultar la distancia y la ruta en Google Maps, o filtra por provincia y municipio.</p>
     </div>
-    {result.body.items.length ? <div className="grid gap-4 sm:grid-cols-2">
-      {result.body.items.map(item => <Card key={item.id} className="flex flex-col justify-between gap-4 border-s-4 border-s-brand-primary">
-        <span className="inline-flex w-fit items-center gap-1.5 rounded-full bg-surface-soft px-2.5 py-0.5 text-xs font-semibold text-brand-primary">
-          <Building2 className="size-3.5" aria-hidden /> Centro autorizado
-        </span>
-        <h2 className="text-lg font-bold text-primary">{item.nombre}</h2>
-        <p className="flex items-start gap-1.5 text-sm text-muted"><MapPin className="mt-0.5 size-4 shrink-0 text-subtle" aria-hidden /> {item.direccion}</p>
-        <ActionLink href={bookingUrl({ vehiculo: vehicle, anterior: previous, centro: item.id })}>Seleccionar centro</ActionLink>
-      </Card>)}
-    </div> : <EmptyState message="No hay centros disponibles en esta página." />}
-    <Pager path={create} page={page} more={result.body.items.length === pageSize} filters={{ vehiculo: vehicle, anterior: previous }} />
-    <Link href={create} className="inline-flex items-center gap-1.5 text-sm font-semibold hover:underline">
+    {enriched.length > 0 ? (
+      <BookingCenterPicker centers={enriched} vehicleId={vehicle} previousId={previous} />
+    ) : (
+      <EmptyState message="No hay centros activos disponibles en este momento." />
+    )}
+    <Link href={create} className="inline-flex min-h-11 items-center gap-1.5 text-sm font-semibold hover:underline">
       <ArrowLeft className="size-4" aria-hidden /> Cambiar vehículo
     </Link>
-  </>;
+  </div>;
 }
 
 async function SelectDay({ vehicle, center, previous, day }: { vehicle: string; center: string; previous?: string; day: string }) {

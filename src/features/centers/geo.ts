@@ -3,6 +3,8 @@ export type RawCenterRow = {
   nombre: string;
   direccion: string;
   rampas?: number;
+  lat?: number | null;
+  lng?: number | null;
 };
 
 export type PublicCenterItem = {
@@ -11,6 +13,8 @@ export type PublicCenterItem = {
   direccion: string;
   provincia: string;
   municipio: string;
+  lat: number | null;
+  lng: number | null;
   rampas: number;
 };
 
@@ -90,6 +94,11 @@ function normalizeText(value: string): string {
     .toLowerCase();
 }
 
+export function validCoordinates(point: { lat?: number | null; lng?: number | null }): point is { lat: number; lng: number } {
+  return typeof point.lat === "number" && Number.isFinite(point.lat) && Math.abs(point.lat) <= 90
+    && typeof point.lng === "number" && Number.isFinite(point.lng) && Math.abs(point.lng) <= 180;
+}
+
 export function enrichPublicCenter(row: RawCenterRow): PublicCenterItem {
   const address = normalizeText(row.direccion);
   const match = GEO_ANCHORS.find(anchor => anchor.keywords.some(keyword => address.includes(keyword)));
@@ -100,6 +109,8 @@ export function enrichPublicCenter(row: RawCenterRow): PublicCenterItem {
     direccion: row.direccion,
     provincia: match?.provincia ?? "Sin clasificar",
     municipio: match?.municipio ?? "Sin clasificar",
+    lat: validCoordinates(row) ? row.lat : null,
+    lng: validCoordinates(row) ? row.lng : null,
     rampas: row.rampas ?? 0,
   };
 }
