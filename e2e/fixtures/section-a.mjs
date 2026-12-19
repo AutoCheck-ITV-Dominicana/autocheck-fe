@@ -227,7 +227,12 @@ export async function sectionA(request, url, user, readJson) {
     }
     if (method === "POST") {
       const body = await readJson(request);
-      const item = { id: randomUUID(), tipo: body.tipo, nombre: body.nombre, marca: body.marca ?? null,
+      const normalize = (value) => (value ?? "").normalize("NFD").replace(/\p{M}/gu, "").toLowerCase().trim().replace(/\s+/gu, " ");
+      const brand = body.marcaId ? catalogs.marcas.find((entry) => entry.id === body.marcaId)?.nombre : body.marca;
+      const previous = ownRequests.find((entry) => entry.estado === "PENDIENTE" && entry.tipo === body.tipo &&
+        normalize(entry.nombre) === normalize(body.nombre) && normalize(entry.marca) === normalize(brand));
+      if (previous) return ok(previous);
+      const item = { id: randomUUID(), tipo: body.tipo, nombre: body.nombre, marca: brand ?? null,
         estado: "PENDIENTE", catalogoId: null, motivo: null };
       ownRequests.unshift(item);
       catalogRequests.set(user.id, ownRequests);

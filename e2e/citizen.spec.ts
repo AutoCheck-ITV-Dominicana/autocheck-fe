@@ -416,10 +416,15 @@ test("edita el perfil, solicita un modelo y crea, actualiza y archiva un vehícu
   await page.getByRole("textbox", { name: "Nombre del modelo que solicitas" }).fill("Modelo Ausente E2E");
   await page.getByRole("button", { name: "Enviar solicitud" }).click();
   await expect(page.getByText("Solicitud recibida. Puedes seguirla en Mis vehículos.")).toBeVisible();
+  await page.getByRole("button", { name: "Enviar solicitud" }).click();
+  await expect(page.getByText("Solicitud recibida. Puedes seguirla en Mis vehículos.")).toBeVisible();
   await page.goto("/ciudadano/vehiculos");
   const row = page.getByRole("listitem").filter({ hasText: "Modelo Ausente E2E" });
+  await expect(row).toHaveCount(1);
   await expect(row).toContainText("Pendiente");
   await expect(row.getByRole("link", { name: "Registrar con esta opción" })).toHaveCount(0);
+  await page.goto("/ciudadano/vehiculos?pagina=2&solicitudesPagina=2");
+  await expect(page.getByRole("navigation", { name: "Paginación" }).getByRole("link", { name: "Anterior" })).toHaveAttribute("href", /solicitudesPagina=2/);
   await page.goto("/ciudadano/vehiculos/nuevo");
   const plate = await createVehicle(page);
   await expect(page.getByRole("heading", { name: plate, exact: true })).toBeVisible();
