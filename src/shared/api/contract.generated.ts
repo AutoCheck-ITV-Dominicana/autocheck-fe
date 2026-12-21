@@ -1,6 +1,6 @@
 // Generado por npm run contract:generate desde API_CONTRACT.md.
 // Incluye las 60 rutas de negocio. Salud, OpenAPI y Scalar quedan en el handoff.
-// SHA-256 de la fuente normalizada: 46611f3879d7e08b91412dcb5d1ffdc7c0caff5601b31fe8a64dde42aaad9cec
+// SHA-256 de la fuente normalizada: 57d3f3b61baaf630aae009d3941eb6db79786150cc3093a788d43adab7ca9b1f
 
 export type UUID = string
 export type Utc = string // ISO 8601 de instante
@@ -292,7 +292,7 @@ export interface Operations {
     }
     success: { status: 201; body: CatalogoItem; headers: { retryAfter: string | null } }
     errors: Problem
-    errorCodes: { 400: "SOLICITUD_INVALIDA"; 403: "ACCESO_DENEGADO"; 409: "REGISTRO_DUPLICADO" }
+    errorCodes: { 400: "SOLICITUD_INVALIDA"; 401: "SESION_EXPIRADA"; 403: "ACCESO_DENEGADO"; 409: "REGISTRO_DUPLICADO" }
   }
   /** ListarCentros · CU-12 / RAE-01 */
   "GET /api/centros": {

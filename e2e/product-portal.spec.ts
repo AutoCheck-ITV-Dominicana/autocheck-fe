@@ -76,7 +76,7 @@ test("portal ciudadano registra vehículo, consulta disponibilidad, confirma y c
   expect(await appointment.json()).toMatchObject({ estado: "CANCELADA", vehiculoId: carId });
 });
 
-test("administración registra opciones vehiculares, configura un centro y consulta reportes", async ({ page, request }) => {
+test("administración registra opciones vehiculares, configura un centro y consulta reportes", async ({ page, request }, info) => {
   test.setTimeout(100000);
   const headers = await authorize(request, "admin");
   await loginPage(page, "admin", true);
@@ -100,6 +100,21 @@ test("administración registra opciones vehiculares, configura un centro y consu
   await type.selectOption("modelos");
   await page.getByRole("textbox", { name: "Buscar marca" }).fill(brand);
   await page.getByRole("combobox", { name: "Marca del modelo" }).selectOption({ label: brand });
+  const originalViewport = page.viewportSize();
+  for (const width of [390, 768, 1024, 1440]) {
+    await page.setViewportSize({ width, height: 900 });
+    await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+    for (const control of [type, page.getByRole("textbox", { name: "Buscar marca" }),
+      page.getByRole("combobox", { name: "Marca del modelo" }), saveOption]) {
+      await expect(control).toBeVisible();
+      const bounds = await control.boundingBox();
+      expect(bounds?.height).toBeGreaterThanOrEqual(44);
+    }
+    await info.attach(`catalogo-vehicular-${width}`, {
+      body: await page.screenshot({ animations: "disabled", fullPage: true }), contentType: "image/png",
+    });
+  }
+  if (originalViewport) await page.setViewportSize(originalViewport);
   await page.getByRole("textbox", { name: "Nombre del modelo" }).fill(model);
   await saveOption.click();
   await expect(page.getByText("«" + model + "» ya está disponible en modelos.")).toBeVisible();

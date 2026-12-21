@@ -316,8 +316,8 @@ type Asistencia = { respuesta: string; categoria: CategoriaAsistencia; codigo: C
 - **Auth** `Bearer [SesionActiva]`
 - **Request Body** `CatalogoEntradaInput`
 - **Response** `201` `CatalogoItem`
-- **Errores Específicos** 400 SOLICITUD_INVALIDA; 403 ACCESO_DENEGADO; 409 REGISTRO_DUPLICADO
-- **Efectos / Reglas Críticas** Administrador global. El modelo requiere una marca activa. El nombre admite letras, dígitos decimales, espacios y `- . / + ( ) & '`; requiere al menos una letra o dígito. Normaliza nombres, audita el alta y vincula solicitudes pendientes con coincidencia exacta. Candidato `autocheck-api#28`, sujeto a su migración antes de promover el frontend.
+- **Errores Específicos** 400 SOLICITUD_INVALIDA; 401 SESION_EXPIRADA; 403 ACCESO_DENEGADO; 409 REGISTRO_DUPLICADO
+- **Efectos / Reglas Críticas** Administrador global. El modelo requiere una marca activa. El nombre admite letras, dígitos decimales, espacios y `- . / + ( ) & '`; requiere al menos una letra o dígito. Normaliza nombres, audita el alta y vincula solicitudes pendientes con coincidencia exacta. Integrado en `autocheck-api#28` (`175c6332f14c6861224fe49a7855330779344d31`), migración `20261219040000_EnableAdminVehicleCatalog`.
 
 ## Centros, rampas y citas
 

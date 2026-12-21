@@ -23,6 +23,6 @@ HTTP relativo a `/api`. Los DTO y permisos están en el [contrato](../API_CONTRA
 | CU-12 Gestionar centros | RAE-01, RF-CIT-01–03 | PA-12a–c / DT-12 | GET/POST `centros`; GET/PATCH `centros/{id}`; POST `centros/{id}/rampas`; PATCH `centros/{id}/rampas/{rampaId}`; PUT `centros/{id}/horarios` | `/admin/centros`, admin · C |
 | CU-13 Consultar auditorías | RS-03, IU-03 | PA-13a–b / DT-13 | GET `auditorias[/{id}]` | `/admin/auditoria`, audit · C |
 
-El alta administrativa de marcas, modelos y colores (PR #17, `/admin/catalogo-vehicular`, `POST /api/catalogos/entradas`) aporta a IU-03 y RS-03 mediante autorización global y auditoría del backend candidato `autocheck-api#28`. PA-10 conserva su alcance de historial y carga, PA-11 de gestión de usuarios y roles y PA-13 de consulta de auditoría. El recorrido de creación del catálogo constituye una prueba funcional adicional.
+El alta administrativa de marcas, modelos y colores (PR #17, `/admin/catalogo-vehicular`, `POST /api/catalogos/entradas`) aporta a IU-03 y RS-03 mediante autorización global y auditoría del backend integrado en `autocheck-api#28`. PA-10 conserva su alcance de historial y carga, PA-11 de gestión de usuarios y roles y PA-13 de consulta de auditoría. El recorrido de creación del catálogo constituye una prueba funcional adicional.
 
 RAE-02 y la asignación de inspector son dependencias de CU-05 en el bloque C. Usan `GET/POST /api/configuracion/reglas-inspeccion` y `PUT /api/citas/{id}/inspector` desde `/admin/reglas` y `/admin/citas`.
