@@ -2,7 +2,8 @@ import { expect, it } from "vitest";
 import { registrationSchema, resetSchema } from "./schemas";
 
 it.each([
-  ["Áññññññ١!", true],
+  ["Áññññññ1!", true],
+  ["Áññññññ١!", false],
   ["ñññññññ١!", false],
   ["AAAAAAA1!", false],
   ["Abcdefg! ", false],

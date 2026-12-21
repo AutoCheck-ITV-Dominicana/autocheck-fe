@@ -80,7 +80,7 @@ test("landing, alta, recuperación y restablecimiento ejecutan el esqueleto", as
   await page.getByLabel("Cédula", { exact: true }).fill("90000001009");
   await page.getByRole("button", { name: "Continuar" }).click();
   await page.getByLabel("Correo electrónico").filter({ visible: true }).fill("autocheck-fixture@gmail.com");
-  await page.getByLabel("Contraseña", { exact: true }).filter({ visible: true }).fill("Áññññññ١!");
+  await page.getByLabel("Contraseña", { exact: true }).filter({ visible: true }).fill("Áññññññ1!");
   await page.getByRole("button", { name: "Registrarme" }).click();
   await expect(page.getByText("Confirma tu correo para iniciar sesión.")).toBeVisible();
 
@@ -93,7 +93,7 @@ test("landing, alta, recuperación y restablecimiento ejecutan el esqueleto", as
   expect(reset?.status()).toBe(200);
   await expect(page).toHaveURL("/restablecimiento");
   await expect(page.locator('input[name="token"]')).toHaveCount(0);
-  await page.getByLabel("Nueva contraseña").filter({ visible: true }).fill("Áññññññ١!");
+  await page.getByLabel("Nueva contraseña").filter({ visible: true }).fill("Áññññññ1!");
   await page.getByRole("button", { name: "Restablecer contraseña" }).click();
   await expect(page.getByText("Contraseña restablecida. Inicia sesión de nuevo.")).toBeVisible();
   await expect(page).toHaveURL("/restablecimiento");

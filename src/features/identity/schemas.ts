@@ -7,7 +7,7 @@ export const passwordRules = [
   { label: "Entre 8 y 256 caracteres", test: (value: string) => value.length >= 8 && value.length <= 256 },
   { label: "Incluye al menos una mayúscula.", test: (value: string) => /\p{Lu}/u.test(value) },
   { label: "Incluye al menos una minúscula.", test: (value: string) => /\p{Ll}/u.test(value) },
-  { label: "Incluye al menos un número.", test: (value: string) => /\p{Nd}/u.test(value) },
+  { label: "Incluye al menos un número.", test: (value: string) => /[0-9]/.test(value) },
   { label: "Incluye al menos un carácter especial.", test: (value: string) => /[\p{P}\p{S}]/u.test(value) },
 ];
 
