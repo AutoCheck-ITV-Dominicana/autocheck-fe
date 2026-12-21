@@ -42,6 +42,7 @@ type VehiculoInput = { matricula: string /* 1–20, ^[A-Za-z0-9-]+$ */; vin: str
 type Vehiculo = Omit<VehiculoInput, "version"> & { id: UUID; version: Version; archivadoUtc: Utc | null; catalogo?: VehiculoCatalogo }
 type VehiculoCatalogo = { marcaId: UUID | null; marca: string | null; modelo: string; color: string; modeloActivo: boolean; colorActivo: boolean }
 type CatalogoTipo = "marcas" | "modelos" | "colores" | "categorias" | "defectos-categorias-v1" | "defectos-subcategorias-v1"
+type CatalogoEntradaInput = { tipo: "marcas" | "modelos" | "colores"; nombre: string /* 1–80 tras trim y NFC */; marcaId?: UUID /* obligatorio y no vacío para modelos; ausente en marcas y colores */ }
 type CatalogoItem = { id: UUID; nombre: string; padreId: UUID | null }
 type SolicitudCatalogoInput = { tipo: "modelos" | "colores"; nombre: string; marcaId?: UUID | null; marca?: string | null }
 type SolicitudCatalogo = { id: UUID; tipo: "modelos" | "colores"; nombre: string; marca: string | null; estado: "PENDIENTE" | "DISPONIBLE" | "RECHAZADA"; catalogoId: UUID | null; motivo: string | null; opcion?: CatalogoItem | null }
@@ -309,6 +310,14 @@ type Asistencia = { respuesta: string; categoria: CategoriaAsistencia; codigo: C
 - **Response** `200` `SolicitudCatalogo`
 - **Errores Específicos** Aplica el contrato transversal.
 - **Efectos / Reglas Críticas** Reutiliza la solicitud equivalente pendiente. Exige una marca para modelos.
+
+#### `[POST] /api/catalogos/entradas` — CrearEntradaCatalogo · IU-03 / RS-03
+
+- **Auth** `Bearer [SesionActiva]`
+- **Request Body** `CatalogoEntradaInput`
+- **Response** `201` `CatalogoItem`
+- **Errores Específicos** 400 SOLICITUD_INVALIDA; 401 SESION_EXPIRADA; 403 ACCESO_DENEGADO; 409 REGISTRO_DUPLICADO
+- **Efectos / Reglas Críticas** Administrador global. El modelo requiere una marca activa. El nombre admite letras, dígitos decimales, espacios y `- . / + ( ) & '`; requiere al menos una letra o dígito. Normaliza nombres, audita el alta y vincula solicitudes pendientes con coincidencia exacta. Integrado en `autocheck-api#28` (`175c6332f14c6861224fe49a7855330779344d31`), migración `20261219040000_EnableAdminVehicleCatalog`.
 
 ## Centros, rampas y citas
 
@@ -651,4 +660,4 @@ El payload de `actualizada` dentro del sobre de Supabase sigue este esquema.
 | PDF y QR | DEC-LIFECYCLE-01 C04 incluye 503 de dependencia aunque la tabla corta de `endpoints.md` para PDF lo omita. C05 y el contrato QR v1.3 usan cuatro campos públicos, con 404/409 para ausencia/integridad. |
 | Asistencia | Usar los tres campos de `Asistencia` incluso para error HTTP de la aplicación. La UI aplica contingencia local ante aborto/red; la distingue de un 503 recibido. |
 
-Inventario de 59 operaciones de negocio, dos rutas de salud y dos montajes condicionales de documentación. Las fichas tipadas alimentan el generador. Cualquier edición de este archivo cambia su huella de procedencia y requiere sincronizar el derivado para que pase `contract:check`.
+Inventario de 60 operaciones de negocio, dos rutas de salud y dos montajes condicionales de documentación. Las fichas tipadas alimentan el generador. Cualquier edición de este archivo cambia su huella de procedencia y requiere sincronizar el derivado para que pase `contract:check`.

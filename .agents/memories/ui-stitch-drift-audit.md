@@ -94,3 +94,7 @@ Se consultó el proyecto 11913831292782401288 y se revisaron los HTML de las ref
 | Búsqueda administrativa | 6b402c2cf9e441a7ae8f7c76e9c12e86 | 1213177697283472879 |
 
 El delta de catálogo conserva las tarjetas, tablas, controles y etiquetas del sistema de diseño. El registro y las solicitudes de catálogo carecen de un prototipo específico, por lo que se verificaron con los primitivos compartidos. La regresión local Chromium cubrió búsqueda sin coincidencias, reenvío de solicitud, conservación de la página de solicitudes, alta, edición y archivo. Queda pendiente la comparación visual del registro en todos los anchos y la comprobación en hardware táctil real.
+
+## Alta administrativa de catálogo · PR #17 (21/12/2026)
+
+Se consultó mediante Stitch MCP el HTML `3251291070081069420` de Alta de centro (`1f01aedae23b49c7833065031ce720da`, proyecto `11913831292782401288`). `/admin/catalogo-vehicular` comparte la jerarquía de encabezado y tarjeta, los controles etiquetados y la acción primaria, con campos propios del contrato de `autocheck-api#28`. La revisión cotejó la estructura del HTML y el código y examinó las capturas de Chromium con el backend integrado (`175c6332f14c6861224fe49a7855330779344d31`) a 390, 768, 1024 y 1440 px. `e2e/product-portal.spec.ts` conserva las capturas, verifica controles de al menos 44 px de alto y ausencia de desbordamiento horizontal, y comprueba las tres altas con la API real y consultas de persistencia.

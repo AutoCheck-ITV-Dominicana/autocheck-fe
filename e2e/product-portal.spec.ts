@@ -76,12 +76,58 @@ test("portal ciudadano registra vehículo, consulta disponibilidad, confirma y c
   expect(await appointment.json()).toMatchObject({ estado: "CANCELADA", vehiculoId: carId });
 });
 
-test("administración crea un centro y su rampa, configura horarios y consulta reportes", async ({ page, request }) => {
+test("administración registra opciones vehiculares, configura un centro y consulta reportes", async ({ page, request }, info) => {
   test.setTimeout(100000);
   const headers = await authorize(request, "admin");
   await loginPage(page, "admin", true);
   await expect(page.getByRole("heading", { name: "Área administrativa" })).toBeVisible();
   const nav = page.getByRole("navigation", { name: "Portal" });
+  await nav.getByRole("link", { name: "Catálogo vehicular" }).click();
+  await expect(page.getByRole("heading", { name: "Catálogo vehicular" })).toBeVisible();
+  const suffix = randomUUID().slice(0, 8);
+  const brand = "Marca web " + suffix;
+  const model = "Modelo web " + suffix;
+  const color = "Caoba " + suffix;
+  const type = page.getByRole("combobox", { name: "Tipo de opción" });
+  const saveOption = page.getByRole("button", { name: "Registrar opción" });
+  await page.getByRole("textbox", { name: "Nombre de la marca" }).fill(brand);
+  await saveOption.click();
+  await expect(page.getByText("«" + brand + "» ya está disponible en marcas.")).toBeVisible();
+  const brands = await request.get(endpoint("/api/catalogos/marcas"), { headers, params: { q: brand } });
+  expect(brands.status()).toBe(200);
+  const registeredBrand = (await brands.json()).items.find((item: { nombre: string }) => item.nombre === brand);
+  expect(registeredBrand).toMatchObject({ nombre: brand, padreId: null });
+  await type.selectOption("modelos");
+  await page.getByRole("textbox", { name: "Buscar marca" }).fill(brand);
+  await page.getByRole("combobox", { name: "Marca del modelo" }).selectOption({ label: brand });
+  const originalViewport = page.viewportSize();
+  for (const width of [390, 768, 1024, 1440]) {
+    await page.setViewportSize({ width, height: 900 });
+    await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+    for (const control of [type, page.getByRole("textbox", { name: "Buscar marca" }),
+      page.getByRole("combobox", { name: "Marca del modelo" }), saveOption]) {
+      await expect(control).toBeVisible();
+      const bounds = await control.boundingBox();
+      expect(bounds?.height).toBeGreaterThanOrEqual(44);
+    }
+    await info.attach(`catalogo-vehicular-${width}`, {
+      body: await page.screenshot({ animations: "disabled", fullPage: true }), contentType: "image/png",
+    });
+  }
+  if (originalViewport) await page.setViewportSize(originalViewport);
+  await page.getByRole("textbox", { name: "Nombre del modelo" }).fill(model);
+  await saveOption.click();
+  await expect(page.getByText("«" + model + "» ya está disponible en modelos.")).toBeVisible();
+  const models = await request.get(endpoint("/api/catalogos/modelos"), { headers, params: { q: model, padreId: registeredBrand.id } });
+  expect(models.status()).toBe(200);
+  expect((await models.json()).items).toEqual(expect.arrayContaining([expect.objectContaining({ nombre: model, padreId: registeredBrand.id })]));
+  await type.selectOption("colores");
+  await page.getByRole("textbox", { name: "Nombre del color" }).fill(color);
+  await saveOption.click();
+  await expect(page.getByText("«" + color + "» ya está disponible en colores.")).toBeVisible();
+  const colors = await request.get(endpoint("/api/catalogos/colores"), { headers, params: { q: color } });
+  expect(colors.status()).toBe(200);
+  expect((await colors.json()).items).toEqual(expect.arrayContaining([expect.objectContaining({ nombre: color, padreId: null })]));
   await nav.getByRole("link", { name: "Centros y rampas" }).click();
   await page.getByRole("link", { name: "Agregar centro" }).click();
   const center = "Centro web " + randomUUID().slice(0, 8);
