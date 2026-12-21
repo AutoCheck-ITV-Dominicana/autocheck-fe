@@ -1,16 +1,33 @@
 import { z } from "zod";
 import { uuid } from "@/core/search";
 
-export const vehicleForm = z.object({
-  matricula: z.string().trim().regex(/^[a-z0-9-]{1,20}$/i, "Usa hasta 20 letras, números o guiones."),
-  vin: z.string().trim().regex(/^[A-HJ-NPR-Z0-9]{17}$/i, "El VIN debe tener 17 caracteres y omitir I, O y Q."),
-  anio: z.string().regex(/^[0-9]{4}$/).refine((year) => Number(year) >= 1900 && Number(year) <= 2100, "Ingresa un año entre 1900 y 2100."),
-  modeloId: uuid,
-  colorId: uuid,
-});
+const contractMinYear = 1900;
+const contractMaxYear = 2100;
 
-export type VehicleValues = z.infer<typeof vehicleForm>;
+export type VehicleYearBounds = { minYear: number; maxYear: number };
 
+export function vehicleYearBounds(floor?: string, offset?: string, currentYear = new Date().getUTCFullYear()): VehicleYearBounds {
+  const upper = /^\d+$/.test(offset ?? "") ? Number(offset) : 1;
+  const lower = /^\d{4}$/.test(floor ?? "") ? Number(floor) : contractMinYear;
+  const maxYear = Math.min(currentYear + upper, contractMaxYear);
+  return { minYear: Math.min(Math.max(lower, contractMinYear), maxYear), maxYear };
+}
+
+export function vehicleForm({ minYear, maxYear }: VehicleYearBounds, existingYear?: number) {
+  return z.object({
+    matricula: z.string().trim().regex(/^[a-z0-9-]{1,20}$/i, "Usa hasta 20 letras, números o guiones."),
+    vin: z.string().trim().regex(/^[A-HJ-NPR-Z0-9]{17}$/i, "El VIN debe tener 17 caracteres y omitir I, O y Q."),
+    anio: z.string().refine((year) => {
+      if (!/^[0-9]{4}$/.test(year)) return false;
+      const number = Number(year);
+      return number === existingYear || (number >= minYear && number <= maxYear);
+    }, "Ingresa un año entre " + minYear + " y " + maxYear + "."),
+    modeloId: uuid,
+    colorId: uuid,
+  });
+}
+
+export type VehicleValues = z.infer<ReturnType<typeof vehicleForm>>;
 
 const catalogName = z.string().trim().min(1).max(80)
   .refine((value) => /[\p{L}\p{N}]/u.test(value) && /^[\p{L}\p{N} .\/+()&'-]+$/u.test(value));

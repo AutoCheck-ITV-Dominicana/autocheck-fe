@@ -42,8 +42,8 @@ test("PA-11 rechaza al ciudadano en entradas directas y navegaciones App Router"
 
 test("PA-01 registra la cuenta por la UI y obtiene el perfil ciudadano", async ({ page }, info) => {
   test.skip(info.project.name !== "desktop-chromium", "El alta se verifica una vez contra los mismos datos.");
-  const correo = "alta-" + randomUUID() + "@example.test";
-  const contrasena = "ñññññññ١";
+  const correo = "autocheck-alta-" + randomUUID() + "@gmail.com";
+  const contrasena = "Áññññññ١!";
   const cedula = testCedula();
   const malformed = await page.request.post(endpoint("/api/auth/registro"), {
     data: { correo, contrasena, nombre: "Ciudadano E2E", cedula: "٩٠٠-٠٠٠٠١٠٠-١" },

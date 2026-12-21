@@ -420,8 +420,9 @@ test("edita el perfil, solicita un modelo y crea, actualiza y archiva un vehícu
   await expect(page.getByLabel("Celular").filter({ visible: true })).toHaveValue("8095550101");
   await page.goto("/ciudadano/vehiculos/nuevo");
   await page.getByRole("spinbutton", { name: "Marca", exact: true }).press("ArrowDown");
-  await page.getByRole("textbox", { name: "Buscar modelo" }).fill("Modelo Ausente E2E");
-  await expect(page.getByRole("status").getByText("Sin coincidencias.")).toBeVisible();
+  await expect(page.getByRole("textbox", { name: /Buscar (marca|modelo|color)/ })).toHaveCount(0);
+  await expect(page.getByRole("spinbutton", { name: "Año" })).toHaveAttribute("aria-valuemax", String(new Date().getUTCFullYear() + 1));
+  await expect(page.getByRole("spinbutton", { name: "Año" })).toHaveAttribute("aria-valuemin", "1900");
   await page.getByRole("button", { name: "Solicitar incorporación" }).click();
   await page.getByRole("textbox", { name: "Nombre del modelo que solicitas" }).fill("Modelo Ausente E2E");
   await page.getByRole("button", { name: "Enviar solicitud" }).click();

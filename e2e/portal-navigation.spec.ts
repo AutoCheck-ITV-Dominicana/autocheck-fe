@@ -15,10 +15,10 @@ test("rechaza un enlace inválido y canjea una recuperación válida una sola ve
   await page.getByRole("button", { name: "Solicitar recuperación" }).click();
   await expect(page.getByRole("main").getByText(/Si la cuenta existe/).filter({ visible: true })).toBeVisible();
   await page.goto("/restablecimiento?TokenHash=codigo-invalido-de-prueba");
-  const nueva = "Nueva-" + randomUUID();
+  const nueva = "Nueva1-" + randomUUID();
   await page.getByLabel("Nueva contraseña").filter({ visible: true }).fill(nueva);
   await page.getByRole("button", { name: "Restablecer contraseña" }).click();
-  await expect(page.getByRole("alert").filter({ hasText: /recuperación no es válido/ })).toBeVisible();
+  await expect(page.getByRole("alert").filter({ hasText: /enlace es inválido o venció/ })).toBeVisible();
   const login = await request.post(endpoint("/api/auth/login"), { data: { correo, contrasena } });
   expect(login.status()).toBe(200);
   const { accessToken } = await login.json();

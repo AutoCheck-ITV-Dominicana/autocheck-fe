@@ -1,6 +1,12 @@
 import type { NextRequest } from "next/server";
 import { refreshRejectedHeader } from "@/features/identity/bff-client";
-import { loginSchema, recoverySchema, registrationSchema, resetSchema } from "@/features/identity/schemas";
+import { loginSchema, recoverySchema, registrationSchema, resetSubmissionSchema } from "@/features/identity/schemas";
+import { acceptsMail } from "@/features/identity/mail-domain";
+import { confirmationPath, emailProvider } from "@/features/identity/supabase-email";
+import { authCode, authFieldErrors } from "@/features/identity/auth-feedback";
+import { viewProfile } from "@/features/identity/profile";
+import { recoveryCookie, recoveryProof, setRecoveryCookie } from "@/features/identity/recovery-link";
+import type { Problem } from "@/shared/api/contract.generated";
 import { backendSession, RefreshRejected } from "@/features/identity/session-server";
 import { autoCheckApi } from "@/shared/api/server";
 import { bffResponse, boundedJson, isJsonRequest, sameOrigin } from "@/shared/http/bff";
@@ -12,12 +18,22 @@ function relay(result: { status: number; headers: Parameters<typeof bffResponse>
     result.ok ? undefined : "application/problem+json");
 }
 
+function relayAuth(result: { status: number; headers: Parameters<typeof bffResponse>[2] } & (
+  { ok: true; body: unknown } | { ok: false; error: Problem | null }
+)) {
+  if (result.ok) return bffResponse(result.status, result.body);
+  const codigo = authCode(result.error?.codigo);
+  const errors = authFieldErrors(codigo, result.error?.errors);
+  return bffResponse(result.status, { codigo, errors },
+    { retryAfter: result.headers?.retryAfter ?? null, location: null, contentDisposition: null }, "application/problem+json");
+}
+
 export async function POST(request: NextRequest, context: RouteContext<"/api/session/[action]">) {
   if (!sameOrigin(request)) return bffResponse(403);
   const { action } = await context.params;
   const session = backendSession(request.cookies);
   const { signal } = request;
-  const bodyActions = ["login", "registro", "recuperacion", "restablecimiento"];
+  const bodyActions = ["login", "registro", "reenviar", "recuperacion", "restablecimiento"];
   let body: unknown;
   if (bodyActions.includes(action)) {
     if (!isJsonRequest(request)) return bffResponse(415);
@@ -28,9 +44,9 @@ export async function POST(request: NextRequest, context: RouteContext<"/api/ses
     }
   }
 
-  function respondProfile(profile: Awaited<ReturnType<typeof session.profile>>) {
+  function respondProfile(profile: Awaited<ReturnType<typeof session.profile>>, login = false) {
     if (profile.state === "active") return session.commit(bffResponse(200, profile.perfil));
-    if ("result" in profile && profile.result) return session.commit(relay(profile.result));
+    if ("result" in profile && profile.result) return session.commit(login ? relayAuth(profile.result) : relay(profile.result));
     return session.commit(bffResponse(profile.state === "denied" ? 403 : 401));
   }
 
@@ -43,26 +59,60 @@ export async function POST(request: NextRequest, context: RouteContext<"/api/ses
         const parsed = loginSchema.safeParse(body);
         if (!parsed.success) return bffResponse(400);
         const result = await autoCheckApi().request("POST /api/auth/login", { body: parsed.data }, { signal });
-        if (!result.ok) return relay(result);
+        if (!result.ok) return relayAuth(result);
         session.establish(result.body);
-        return respondProfile(await session.profile(false, signal));
+        return respondProfile(await session.profile(false, signal), true);
       }
       case "registro": {
         const parsed = registrationSchema.safeParse(body);
         if (!parsed.success) return bffResponse(400);
-        return relay(await autoCheckApi().request("POST /api/auth/registro", { body: parsed.data }, { signal }));
+        if (!await acceptsMail(parsed.data.correo.split("@")[1])) {
+          return bffResponse(422, { codigo: "CORREO_MX_INVALIDO" }, undefined, "application/problem+json");
+        }
+        return relayAuth(await autoCheckApi().request("POST /api/auth/registro", { body: parsed.data }, { signal }));
+      }
+      case "reenviar": {
+        const parsed = recoverySchema.safeParse(body);
+        if (!parsed.success) return bffResponse(400);
+        const emailRedirectTo = new URL(confirmationPath, process.env.AUTOCHECK_APP_ORIGIN || request.nextUrl.origin).href;
+        const { error } = await emailProvider().resend({
+          type: "signup", email: parsed.data.correo, options: { emailRedirectTo },
+        });
+        if (!error || error.code === "user_not_found" || error.code === "email_already_confirmed") return bffResponse(204);
+        if (error.status === 429) return bffResponse(429);
+        if (error.code === "email_address_invalid" || error.code === "validation_failed") {
+          return bffResponse(422, { codigo: "CORREO_INVALIDO" }, undefined, "application/problem+json");
+        }
+        return bffResponse(503);
       }
       case "recuperacion": {
         const parsed = recoverySchema.safeParse(body);
         if (!parsed.success) return bffResponse(400);
-        return relay(await autoCheckApi().request("POST /api/auth/recuperacion", { body: parsed.data }, { signal }));
+        return relayAuth(await autoCheckApi().request("POST /api/auth/recuperacion", { body: parsed.data }, { signal }));
+      }
+      case "cambiar-contrasena": {
+        if (!session.access()) return bffResponse(401);
+        const profile = await session.api(true).request("GET /api/usuarios/me", {}, { signal });
+        if (!profile.ok) return session.commit(relayAuth(profile));
+        if (viewProfile(profile.body)?.rol !== "Ciudadano") return session.commit(bffResponse(403));
+        const result = await autoCheckApi().request("POST /api/auth/recuperacion",
+          { body: { correo: profile.body.correo } }, { signal });
+        return session.commit(result.ok ? bffResponse(204) : relayAuth(result));
       }
       case "restablecimiento": {
-        const parsed = resetSchema.safeParse(body);
+        const parsed = resetSubmissionSchema.safeParse(body);
         if (!parsed.success) return bffResponse(400);
-        const result = await autoCheckApi().request("POST /api/auth/restablecimiento", { body: parsed.data }, { signal });
+        const proof = recoveryProof(request.cookies.get(recoveryCookie)?.value);
+        if (!proof || proof.flow !== parsed.data.flow) {
+          return bffResponse(401, { codigo: "RECUPERACION_INVALIDA" }, undefined, "application/problem+json");
+        }
+        const result = await autoCheckApi().request("POST /api/auth/restablecimiento", {
+          body: { token: proof.token, nuevaContrasena: parsed.data.nuevaContrasena },
+        }, { signal });
         if (result.ok) session.clear();
-        return session.commit(relay(result));
+        const response = session.commit(relayAuth(result));
+        if (result.ok || result.status === 401) setRecoveryCookie(response);
+        return response;
       }
       case "logout": {
         try {

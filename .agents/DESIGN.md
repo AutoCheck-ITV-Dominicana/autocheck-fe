@@ -6,7 +6,7 @@ Los [tokens semánticos de Tailwind](../src/app/globals.css) y el [catálogo de 
 
 | Área | Especificación de remediación |
 | --- | --- |
-| Marco del portal | `mx-auto w-full max-w-7xl`; gutters `px-4 sm:px-6 xl:px-8`. Cabecera, aviso académico y rejilla comparten los gutters. Centrar contenido respecto al carril principal. Usar `min-w-0` en el carril y reducir densidad antes de provocar desbordamiento. |
+| Marco del portal | Marco de ancho completo en el portal. Bajo `lg`, gutters `px-4 sm:px-6`. Desde `lg`, cabecera y aviso llegan a ambos bordes, el lateral empieza en el borde izquierdo y el espacio entre el lateral y el carril coincide con el margen derecho de 24 px. El contenido se centra dentro de su carril con `max-w-7xl`. Usar `min-w-0` en el carril y reducir densidad antes de provocar desbordamiento. |
 | Sidebar | Desde `lg` (1024 px), rejilla `lg:grid-cols-[17.5rem_minmax(0,1fr)]` con `gap-6`. Carril de 280 px, navegación sticky bajo la cabecera con scroll propio si excede la altura. Por debajo de `lg`, navegación de una columna con menú desplegable accesible, sin reservar ancho. Conservar el enlace activo, foco y orden de tabulación. |
 | Formularios | Auth `mx-auto w-full max-w-md`; revisión/pago `max-w-3xl` y formularios técnicos `max-w-3xl` dentro del carril. Columnas adicionales desde `md` solo si conservan un ancho legible. Si Inspector requiere resumen lateral, usar `xl`; en menor ancho ubicarlo debajo. |
 | Cards | Alto intrínseco, `p-4 sm:p-6`, `gap-4` y radio semántico de panel. Tarjetas comparables: `items-stretch` en la rejilla y acciones alineadas al pie, sin altura o relación de aspecto fija para texto. |

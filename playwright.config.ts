@@ -31,7 +31,10 @@ const config = defineConfig({
     {
       command: (prebuilt ? "" : "npm run build && ") + "npm run start -- --hostname 127.0.0.1 --port " + frontendPort,
       url: baseURL,
-      env: { AUTOCHECK_API_URL: backendURL, AUTOCHECK_APP_ORIGIN: baseURL },
+      env: {
+        AUTOCHECK_API_URL: backendURL, AUTOCHECK_APP_ORIGIN: baseURL,
+        AUTOCHECK_SUPABASE_AUTH_URL: backendURL, NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: "fixture-publishable",
+      },
       timeout: 120_000,
     },
   ],

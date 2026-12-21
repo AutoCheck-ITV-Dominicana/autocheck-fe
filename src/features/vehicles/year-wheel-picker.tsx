@@ -3,8 +3,6 @@
 import { useMemo } from "react";
 import { WheelPicker } from "./wheel-picker";
 
-const MIN_YEAR = 1900;
-
 export function YearWheelPicker({
   id,
   name,
@@ -14,8 +12,9 @@ export function YearWheelPicker({
   disabled,
   "aria-invalid": ariaInvalid,
   "aria-describedby": ariaDescribedBy,
-  minYear = MIN_YEAR,
-  maxYear = 2100,
+  minYear,
+  maxYear,
+  existingYear,
 }: {
   id: string;
   name?: string;
@@ -25,8 +24,9 @@ export function YearWheelPicker({
   disabled?: boolean;
   "aria-invalid"?: boolean;
   "aria-describedby"?: string;
-  minYear?: number;
-  maxYear?: number;
+  minYear: number;
+  maxYear: number;
+  existingYear?: number;
 }) {
   const options = useMemo(() => {
     const list: { value: string; label: string }[] = [];
@@ -34,8 +34,13 @@ export function YearWheelPicker({
       const label = String(y);
       list.push({ value: label, label });
     }
+    if (existingYear !== undefined && (existingYear < minYear || existingYear > maxYear)) {
+      const legacy = { value: String(existingYear), label: String(existingYear) };
+      if (existingYear < minYear) list.push(legacy);
+      else list.unshift(legacy);
+    }
     return list;
-  }, [minYear, maxYear]);
+  }, [minYear, maxYear, existingYear]);
 
   return (
     <WheelPicker
