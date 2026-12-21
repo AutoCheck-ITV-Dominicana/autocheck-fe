@@ -76,6 +76,10 @@ const server = createServer(async (request, response) => {
     }
     if (route === "GET /health") return json(response, 200, { status: "Healthy" });
     if (route === "GET /health/ready") return json(response, 200, { status: "Ready" });
+    if (route === "POST /__fixture/password-change") {
+      changedPassword = "Fixture123";
+      return empty(response, 204);
+    }
     if (route === "POST /__fixture/lock-clock") {
       const { advanceMs, reset } = await readJson(request);
       if (reset) Object.assign(lockClock, { now: 0, until: 0, count: 0, password: "Fixture123" });

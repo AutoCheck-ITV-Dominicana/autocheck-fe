@@ -188,7 +188,8 @@ test("protege el inicio de cambio desde el perfil y conserva un enlace de recupe
   await expect(page.getByText("Detalle privado de recuperación")).toHaveCount(0);
 });
 
-test("el cambio directo exige sesión ciudadana y permite ingresar con la nueva contraseña", async ({ page }) => {
+test("el cambio directo exige sesión ciudadana y permite ingresar con la nueva contraseña", async ({ page, request }) => {
+  expect((await request.post(api + "/__fixture/password-change")).status()).toBe(204);
   const attempt = () => page.request.post("/api/session/cambio-directo", {
     headers: { Origin: app }, data: { nuevaContrasena: "CambioE2e1!" },
   });
@@ -204,10 +205,10 @@ test("el cambio directo exige sesión ciudadana y permite ingresar con la nueva 
   await page.getByLabel("Nueva contraseña").filter({ visible: true }).fill("CambioE2e1!");
   await page.getByRole("button", { name: "Guardar contraseña" }).click();
   await expect(page).toHaveURL("/login?contrasena=cambiada");
-  await expect(page.getByText("Contraseña actualizada. Inicia sesión de nuevo.")).toBeVisible();
+  await expect(page.getByText("Contraseña actualizada. Inicia sesión de nuevo.").filter({ visible: true })).toBeVisible();
   expect((await page.context().cookies()).some(({ name }) => name === "__Host-autocheck-access")).toBe(false);
 
-  await page.getByLabel("Correo electrónico").fill("cambio-e2e@example.invalid");
+  await page.getByLabel("Correo electrónico").filter({ visible: true }).fill("cambio-e2e@example.invalid");
   await page.getByLabel("Contraseña", { exact: true }).filter({ visible: true }).fill("Fixture123");
   await page.getByRole("button", { name: "Iniciar sesión" }).click();
   await expect(page.getByRole("main").getByRole("alert")).toHaveText("Correo o contraseña incorrectos.");
