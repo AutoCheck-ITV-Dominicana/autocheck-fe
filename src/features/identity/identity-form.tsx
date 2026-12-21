@@ -14,7 +14,7 @@ import { useHydrated } from "@/core/use-hydrated";
 import { formErrorPath } from "@/shared/forms/problem-path";
 import { sessionAction, SessionActionError } from "./bff-client";
 import { roleHome } from "./profile";
-import { loginSchema, recoverySchema, registrationSchema, resetSchema } from "./schemas";
+import { changePasswordSchema, loginSchema, recoverySchema, registrationSchema, resetSchema } from "./schemas";
 import { CedulaInput } from "./cedula-input";
 import { useSession } from "./session-context";
 
@@ -222,7 +222,7 @@ export function RegistrationForm() {
         { name: "nombre", label: "Nombre", autoComplete: "name", placeholder: "Tu nombre completo" },
         { name: "cedula", label: "Cédula", document: true, hint: "Escribe los 11 dígitos. Los guiones se agregan automáticamente." },
         { ...email, section: 1 },
-        { ...password, autoComplete: "new-password", section: 1, hint: "Mínimo 8 caracteres, incluyendo al menos una letra y un número." },
+        { ...password, autoComplete: "new-password", section: 1, hint: "Mínimo 8 caracteres: mayúscula, minúscula, número y símbolo." },
       ]}
       label="Registrarme" sections={["Datos personales", "Datos de acceso"]}
       submit={async (body) => {
@@ -270,7 +270,7 @@ export function ResetForm({ token }: { token: string }) {
     defaults={{ token, nuevaContrasena: "" }}
     fields={[
       { name: "token", label: "Código de recuperación", type: token ? "hidden" : "text", autoComplete: "off" },
-      { name: "nuevaContrasena", label: "Nueva contraseña", type: "password", autoComplete: "new-password", placeholder: "Mínimo 8 caracteres con letra y número" },
+      { name: "nuevaContrasena", label: "Nueva contraseña", type: "password", autoComplete: "new-password", placeholder: "••••••••", hint: "Mínimo 8 caracteres: mayúscula, minúscula, número y símbolo." },
     ]}
     label="Restablecer contraseña"
     submit={async (body) => {
@@ -278,5 +278,22 @@ export function ResetForm({ token }: { token: string }) {
       clear();
       window.history.replaceState(null, "", "/restablecimiento");
       return "Contraseña restablecida. Inicia sesión de nuevo.";
+    }} />;
+}
+
+export function ChangePasswordForm() {
+  const { clear } = useSession();
+  return <IdentityForm<z.infer<typeof changePasswordSchema>> resolver={zodResolver(changePasswordSchema)}
+    defaults={{ contrasenaActual: "", nuevaContrasena: "" }}
+    fields={[
+      { name: "contrasenaActual", label: "Contraseña actual", type: "password", autoComplete: "current-password" },
+      { name: "nuevaContrasena", label: "Nueva contraseña", type: "password", autoComplete: "new-password", hint: "Mínimo 8 caracteres: mayúscula, minúscula, número y símbolo." },
+    ]}
+    label="Cambiar contraseña"
+    footerLink={{ href: "/recuperacion", label: "Olvidé mi contraseña" }}
+    submit={async (body) => {
+      await sessionAction("cambio-contrasena", body);
+      clear();
+      window.location.replace("/login");
     }} />;
 }

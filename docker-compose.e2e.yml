@@ -8,6 +8,7 @@ x-api: &api
     Supabase__Url: https://providers
     Supabase__PublishableKey: e2e-only
     Supabase__SecretKey: e2e-only
+    EmailValidation__DnsServer: 127.0.0.1:5353
     Gemini__ApiKey: e2e-only
     MongoDb__ConnectionString: mongodb://127.0.0.1:27017
     Certificates__FrontendBaseUrl: https://127.0.0.1:${AUTOCHECK_E2E_FRONTEND_PORT:-3400}
@@ -122,6 +123,21 @@ services:
       postgres:
         condition: service_healthy
 
+  email-dns:
+    image: node:26.13.0-bookworm
+    network_mode: service:postgres
+    command: ["node", "/fixtures/email-dns.mjs"]
+    healthcheck:
+      test: ["CMD", "node", "-e", "const r = new (require('node:dns').Resolver)(); r.setServers(['127.0.0.1:5353']); r.resolveMx('example.test', (e, x) => process.exit(e || !x.length ? 1 : 0))"]
+      interval: 2s
+      timeout: 2s
+      retries: 10
+    volumes:
+      - ./e2e/fixtures:/fixtures:ro
+    depends_on:
+      postgres:
+        condition: service_healthy
+
   mongo:
     image: mongo:8
     network_mode: service:postgres
@@ -152,6 +168,8 @@ services:
       seed:
         condition: service_completed_successfully
       providers:
+        condition: service_healthy
+      email-dns:
         condition: service_healthy
       mongo:
         condition: service_started

@@ -21,7 +21,7 @@ const fixtureInspectors = [fixtureInspector, {
   correo: "inspector-ajeno@example.invalid", nombre: "Segundo inspector de demostración",
 }];
 const managedUser = { id: reportIds.inspector, correo: "manuela@example.invalid", nombre: "Manuela Prueba", celular: "",
-  rol: "Ciudadano", permisos: [], centroId: null, activo: true, version: 1, archivadoUtc: null, cedula: "900-0000100-1" };
+  rol: "Ciudadano", permisos: [], centroId: null, activo: true, version: 1, archivadoUtc: null, cedula: "900-0000100-9" };
 export const managedUsers = [managedUser, ...fixtureInspectors];
 const initialManagedUsers = managedUsers.map((user) => ({ ...user }));
 

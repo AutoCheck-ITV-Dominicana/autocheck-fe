@@ -1,6 +1,6 @@
 import type { NextRequest } from "next/server";
 import { refreshRejectedHeader } from "@/features/identity/bff-client";
-import { loginSchema, recoverySchema, registrationSchema, resetSchema } from "@/features/identity/schemas";
+import { changePasswordSchema, loginSchema, recoverySchema, registrationSchema, resetSchema } from "@/features/identity/schemas";
 import { backendSession, RefreshRejected } from "@/features/identity/session-server";
 import { autoCheckApi } from "@/shared/api/server";
 import { bffResponse, boundedJson, isJsonRequest, sameOrigin } from "@/shared/http/bff";
@@ -17,7 +17,7 @@ export async function POST(request: NextRequest, context: RouteContext<"/api/ses
   const { action } = await context.params;
   const session = backendSession(request.cookies);
   const { signal } = request;
-  const bodyActions = ["login", "registro", "recuperacion", "restablecimiento"];
+  const bodyActions = ["login", "registro", "recuperacion", "restablecimiento", "cambio-contrasena"];
   let body: unknown;
   if (bodyActions.includes(action)) {
     if (!isJsonRequest(request)) return bffResponse(415);
@@ -61,6 +61,15 @@ export async function POST(request: NextRequest, context: RouteContext<"/api/ses
         const parsed = resetSchema.safeParse(body);
         if (!parsed.success) return bffResponse(400);
         const result = await autoCheckApi().request("POST /api/auth/restablecimiento", { body: parsed.data }, { signal });
+        if (result.ok) session.clear();
+        return session.commit(relay(result));
+      }
+      case "cambio-contrasena": {
+        const parsed = changePasswordSchema.safeParse(body);
+        if (!parsed.success) return bffResponse(400);
+        const profile = await session.profile(true, signal);
+        if (profile.state !== "active") return respondProfile(profile);
+        const result = await session.api(false).request("POST /api/auth/cambio-contrasena", { body: parsed.data }, { signal, refresh: false });
         if (result.ok) session.clear();
         return session.commit(relay(result));
       }

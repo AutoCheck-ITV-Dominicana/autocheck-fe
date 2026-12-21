@@ -128,3 +128,24 @@ test("comparación visual de los tres paneles conectados", async ({ page }, info
     await expect(page).toHaveURL("/login");
   }
 });
+
+test("CU-02 cambia la contraseña desde el perfil y exige la contraseña actual", async ({ page, request }) => {
+  const correo = "change-" + randomUUID() + "@example.test";
+  const contrasena = actors.citizen.contrasena;
+  const nueva = "Nueva!" + randomUUID();
+  expect((await request.post(endpoint("/api/auth/registro"), {
+    data: { correo, contrasena, nombre: "Cuenta de cambio", cedula: testCedula() },
+  })).status()).toBe(201);
+  await loginPage(page, { correo, contrasena });
+  await expect(page.getByRole("heading", { name: "Área ciudadana" })).toBeVisible();
+  await page.goto("/ciudadano/perfil/seguridad");
+  await page.getByLabel("Contraseña actual").fill("incorrecta");
+  await page.getByLabel("Nueva contraseña").fill(nueva);
+  await page.getByRole("button", { name: "Cambiar contraseña", exact: true }).click();
+  await expect(page.getByRole("alert").filter({ hasText: /contraseña actual no es válida/ })).toBeVisible();
+  await page.getByLabel("Contraseña actual").fill(contrasena);
+  await page.getByRole("button", { name: "Cambiar contraseña", exact: true }).click();
+  await expect(page).toHaveURL(/\/login$/);
+  await loginPage(page, { correo, contrasena: nueva });
+  await expect(page.getByRole("heading", { name: "Área ciudadana" })).toBeVisible();
+});

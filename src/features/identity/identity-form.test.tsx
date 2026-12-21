@@ -11,7 +11,7 @@ vi.mock("./bff-client", async (importOriginal) => ({
 
 beforeEach(() => { vi.mocked(sessionAction).mockReset(); });
 
-const cedula = "900-1234567-8";
+const cedula = "900-1234567-5";
 
 it("valida cada paso y conserva los datos editables hasta enviar el contrato vigente", async () => {
   const user = userEvent.setup();
@@ -42,11 +42,11 @@ it("valida cada paso y conserva los datos editables hasta enviar el contrato vig
   expect(screen.getByLabelText("Contraseña")).toHaveValue("SinNumeros");
   await user.clear(screen.getByLabelText("Correo electrónico"));
   await user.type(screen.getByLabelText("Correo electrónico"), "ana@example.test");
-  await user.type(screen.getByLabelText("Contraseña"), "1");
+  await user.type(screen.getByLabelText("Contraseña"), "1!");
   await user.click(screen.getByRole("button", { name: "Registrarme" }));
   expect(await screen.findByText("Cuenta activa. Ya puedes iniciar sesión.")).toBeVisible();
   expect(sessionAction).toHaveBeenCalledExactlyOnceWith("registro", {
-    nombre: "Ana María", cedula, correo: "ana@example.test", contrasena: "SinNumeros1",
+    nombre: "Ana María", cedula, correo: "ana@example.test", contrasena: "SinNumeros1!",
   });
   expect(screen.queryByLabelText("Contraseña")).toBeNull();
 });
@@ -64,7 +64,7 @@ it.each([
   await user.type(screen.getByLabelText("Cédula"), cedula.replaceAll("-", ""));
   await user.click(screen.getByRole("button", { name: "Continuar" }));
   await user.type(screen.getByLabelText("Correo electrónico"), "ana@example.test");
-  await user.type(screen.getByLabelText("Contraseña"), "Fixture123");
+  await user.type(screen.getByLabelText("Contraseña"), "Fixture123!");
   await user.click(screen.getByRole("button", { name: "Registrarme" }));
   expect(await screen.findByText(message)).toBeVisible();
   expect(screen.getByLabelText("Cédula")).toHaveFocus();
@@ -80,16 +80,16 @@ it("formatea al pegar y conserva el cursor al editar y borrar guiones", async ()
   render(<RegistrationForm />);
   const input = screen.getByLabelText<HTMLInputElement>("Cédula");
   await user.click(input);
-  await user.paste("900 1234567-8");
+  await user.paste("900 1234567-5");
   expect(input).toHaveValue(cedula);
   input.setSelectionRange(4, 4);
   await user.keyboard("{Backspace}");
-  expect(input).toHaveValue("901-2345678");
+  expect(input).toHaveValue("901-2345675");
   expect(input.selectionStart).toBe(2);
   await user.keyboard("0");
   expect(input).toHaveValue(cedula);
   input.setSelectionRange(3, 3);
   await user.keyboard("{Delete}");
-  expect(input).toHaveValue("900-2345678");
+  expect(input).toHaveValue("900-2345675");
   expect(input.selectionStart).toBe(3);
 });
