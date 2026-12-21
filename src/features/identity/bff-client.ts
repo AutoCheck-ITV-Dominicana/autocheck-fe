@@ -9,6 +9,7 @@ type Actions = {
   registro: { input: Operations["POST /api/auth/registro"]["input"]["body"]; output: Operations["POST /api/auth/registro"]["success"]["body"] };
   recuperacion: { input: Operations["POST /api/auth/recuperacion"]["input"]["body"]; output: Operations["POST /api/auth/recuperacion"]["success"]["body"] };
   restablecimiento: { input: Operations["POST /api/auth/restablecimiento"]["input"]["body"]; output: undefined };
+  "cambio-contrasena": { input: Operations["POST /api/auth/cambio-contrasena"]["input"]["body"]; output: undefined };
   logout: { input: undefined; output: undefined };
   actividad: { input: undefined; output: undefined };
   realtime: { input: undefined; output: { accessToken: string } };

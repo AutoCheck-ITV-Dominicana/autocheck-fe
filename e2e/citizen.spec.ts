@@ -270,12 +270,12 @@ test("PA-03/04/12a crea vehículo, reserva, confirma el pago y cancela la cita",
       await visitor.getByLabel("Cédula", { exact: true }).fill(testCedula());
       await visitor.getByRole("button", { name: "Continuar" }).click();
       await visitor.getByLabel("Correo electrónico").filter({ visible: true }).fill(email);
-      await visitor.getByLabel("Contraseña", { exact: true }).filter({ visible: true }).fill("Fixture123");
+      await visitor.getByLabel("Contraseña", { exact: true }).filter({ visible: true }).fill("Fixture123!");
       await visitor.getByRole("button", { name: "Registrarme" }).click();
       await expect(visitor.getByRole("main").getByText("Cuenta activa. Ya puedes iniciar sesión.").filter({ visible: true })).toBeVisible();
       await visitor.goto(new URL("/login", appointmentUrl).href);
       await visitor.getByLabel("Correo electrónico").filter({ visible: true }).fill(email);
-      await visitor.getByLabel("Contraseña", { exact: true }).filter({ visible: true }).fill("Fixture123");
+      await visitor.getByLabel("Contraseña", { exact: true }).filter({ visible: true }).fill("Fixture123!");
       await visitor.getByRole("button", { name: "Iniciar sesión" }).click();
       await expect(visitor.getByRole("heading", { name: "Área ciudadana" })).toBeVisible();
       await visitor.goto(appointmentUrl);

@@ -77,10 +77,10 @@ test("landing, alta, recuperación y restablecimiento ejecutan el esqueleto", as
   await expect(page.getByRole("button", { name: "Enviar consulta" })).toHaveCount(0);
   await page.getByRole("link", { name: "Registrarme" }).click();
   await page.getByLabel("Nombre").filter({ visible: true }).fill("Fixture");
-  await page.getByLabel("Cédula", { exact: true }).fill("90000001001");
+  await page.getByLabel("Cédula", { exact: true }).fill("90000001009");
   await page.getByRole("button", { name: "Continuar" }).click();
   await page.getByLabel("Correo electrónico").filter({ visible: true }).fill("nuevo@example.invalid");
-  await page.getByLabel("Contraseña", { exact: true }).filter({ visible: true }).fill("ñññññññ١");
+  await page.getByLabel("Contraseña", { exact: true }).filter({ visible: true }).fill("Ññññññ1!");
   await page.getByRole("button", { name: "Registrarme" }).click();
   await expect(page.getByText("Confirma tu correo para iniciar sesión.")).toBeVisible();
 
@@ -90,7 +90,7 @@ test("landing, alta, recuperación y restablecimiento ejecutan el esqueleto", as
   await expect(page.getByText("Si la cuenta existe, recibirás instrucciones de recuperación.")).toBeVisible();
 
   await page.goto("/restablecimiento?token=fixture");
-  await page.getByLabel("Nueva contraseña").filter({ visible: true }).fill("ñññññññ١");
+  await page.getByLabel("Nueva contraseña").filter({ visible: true }).fill("Ññññññ1!");
   await page.getByRole("button", { name: "Restablecer contraseña" }).click();
   await expect(page.getByText("Contraseña restablecida. Inicia sesión de nuevo.")).toBeVisible();
   await expect(page).toHaveURL("/restablecimiento");
@@ -108,7 +108,7 @@ test("el registro admite teclado, objetivos táctiles y WCAG AA en cuatro anchos
     await page.setViewportSize({ width, height: 900 });
     await page.goto("/registro");
     await page.getByLabel("Nombre", { exact: true }).fill("Ciudadano de prueba");
-    await page.getByLabel("Cédula", { exact: true }).fill("90000001001");
+    await page.getByLabel("Cédula", { exact: true }).fill("90000001009");
     const cedula = page.getByLabel("Cédula", { exact: true });
     const next = page.getByRole("button", { name: "Continuar" });
     for (const control of [cedula, next]) {
@@ -130,7 +130,7 @@ test("el registro admite teclado, objetivos táctiles y WCAG AA en cuatro anchos
     }
     await back.press("Enter");
     await expect(page.getByRole("heading", { name: "Datos personales" })).toBeFocused();
-    await expect(page.getByLabel("Cédula", { exact: true })).toHaveValue("900-0000100-1");
+    await expect(page.getByLabel("Cédula", { exact: true })).toHaveValue("900-0000100-9");
   }
 });
 

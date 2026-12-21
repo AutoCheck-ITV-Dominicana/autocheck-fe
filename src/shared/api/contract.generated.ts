@@ -1,14 +1,14 @@
 // Generado por npm run contract:generate desde API_CONTRACT.md.
-// Incluye las 60 rutas de negocio. Salud, OpenAPI y Scalar quedan en el handoff.
-// SHA-256 de la fuente normalizada: 57d3f3b61baaf630aae009d3941eb6db79786150cc3093a788d43adab7ca9b1f
+// Incluye las 61 rutas de negocio. Salud, OpenAPI y Scalar quedan en el handoff.
+// SHA-256 de la fuente normalizada: 75b1834903e4b34f465f339de3bd194c20cc56c7db01ecefffff47d732555e3a
 
 export type UUID = string
 export type Utc = string // ISO 8601 de instante
 export type DiaRD = string // YYYY-MM-DD
 export type Int = number // entero
 export type Version = Int | bigint // >0; entero JSON Int64, bigint fuera del rango seguro de Number
-export type Email = string // requerido, EmailAddress, max. 254
-export type Password = string // 8–256, al menos una letra y un número Unicode
+export type Email = string // requerido, sin espacios, sintaxis de correo, máx. 254; DNS en registro
+export type Password = string // 8–256, mayúscula, minúscula, dígito ASCII y símbolo
 export type Hash256 = string // 64 hex minúsculas
 export type Id = { id: UUID }
 export type IK = { "Idempotency-Key": string }
@@ -77,7 +77,7 @@ export interface Operations {
   /** RegistrarCiudadano · CU-01 / PA-01 / RS-09 */
   "POST /api/auth/registro": {
     input: {
-    body: { correo: Email; contrasena: Password; nombre: string /* 1–120 */; cedula: string /* XXX-XXXXXXX-X, dígitos ASCII */ }
+    body: { correo: Email; contrasena: Password; nombre: string /* 1–120 */; cedula: string /* 11 dígitos ASCII con o sin guiones, checksum módulo 10 */ }
     }
     success: { status: 201; body: { usuarioId: UUID; estado: "PENDIENTE_CONFIRMACION"|"ACTIVA" }; headers: { retryAfter: string | null; location: string | null } }
     errors: Problem
@@ -90,7 +90,7 @@ export interface Operations {
     }
     success: { status: 200; body: Session; headers: { retryAfter: string | null } }
     errors: Problem
-    errorCodes: { 401: "CREDENCIALES_INVALIDAS" | "SESION_EXPIRADA"; 403: "ACCESO_DENEGADO"; 429: "CUENTA_BLOQUEADA" }
+    errorCodes: { 401: "CREDENCIALES_INVALIDAS" | "SESION_EXPIRADA"; 403: "ACCESO_DENEGADO" | "CORREO_NO_VERIFICADO"; 429: "CUENTA_BLOQUEADA" }
   }
   /** RenovarSesion · CU-02 / RS-10 */
   "POST /api/auth/refresh": {
@@ -118,6 +118,15 @@ export interface Operations {
     success: { status: 204; body: undefined; headers: { retryAfter: string | null } }
     errors: Problem
     errorCodes: { 401: "RECUPERACION_INVALIDA"; 409: "RECUPERACION_PENDIENTE"; 503: "SERVICIO_NO_DISPONIBLE" }
+  }
+  /** CambiarContrasena · CU-02 / RS-09 / RS-10 / RS-03 */
+  "POST /api/auth/cambio-contrasena": {
+    input: {
+    body: { contrasenaActual: string /* 1–256 */; nuevaContrasena: Password }
+    }
+    success: { status: 204; body: undefined; headers: { retryAfter: string | null } }
+    errors: Problem
+    errorCodes: { 400: "SOLICITUD_INVALIDA"; 401: "CREDENCIALES_INVALIDAS" | "SESION_EXPIRADA" | "SESION_INVALIDA"; 409: "RECUPERACION_PENDIENTE"; 429: "CUENTA_BLOQUEADA"; 503: "SERVICIO_NO_DISPONIBLE" }
   }
   /** CerrarSesion · CU-02 / RS-10 */
   "POST /api/auth/logout": {
@@ -638,6 +647,7 @@ export const operations = {
   "POST /api/auth/refresh": {"method":"POST","path":"/api/auth/refresh","auth":"public","idempotent":false,"assistance":false,"success":{"200":"json"}},
   "POST /api/auth/recuperacion": {"method":"POST","path":"/api/auth/recuperacion","auth":"public","idempotent":false,"assistance":false,"success":{"202":"json"}},
   "POST /api/auth/restablecimiento": {"method":"POST","path":"/api/auth/restablecimiento","auth":"public","idempotent":false,"assistance":false,"success":{"204":"empty"}},
+  "POST /api/auth/cambio-contrasena": {"method":"POST","path":"/api/auth/cambio-contrasena","auth":"bearer","idempotent":false,"assistance":false,"success":{"204":"empty"}},
   "POST /api/auth/logout": {"method":"POST","path":"/api/auth/logout","auth":"bearer","idempotent":false,"assistance":false,"success":{"204":"empty"}},
   "POST /api/auth/actividad": {"method":"POST","path":"/api/auth/actividad","auth":"bearer","idempotent":false,"assistance":false,"success":{"204":"empty"}},
   "GET /api/usuarios/me": {"method":"GET","path":"/api/usuarios/me","auth":"bearer","idempotent":false,"assistance":false,"success":{"200":"json"}},

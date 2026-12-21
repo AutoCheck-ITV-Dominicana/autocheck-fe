@@ -18,8 +18,8 @@ type Utc = string // ISO 8601 de instante
 type DiaRD = string // YYYY-MM-DD
 type Int = number // entero
 type Version = Int // >0; wire Int64, preservar precisión
-type Email = string // requerido, EmailAddress, max. 254
-type Password = string // 8–256, al menos una letra y un número Unicode
+type Email = string // requerido, sin espacios, sintaxis de correo, máx. 254; DNS en registro
+type Password = string // 8–256, mayúscula, minúscula, dígito ASCII y símbolo
 type Hash256 = string // 64 hex minúsculas
 type Id = { id: UUID }
 type IK = { "Idempotency-Key": string }
@@ -117,10 +117,10 @@ type Asistencia = { respuesta: string; categoria: CategoriaAsistencia; codigo: C
 #### `[POST] /api/auth/registro` — RegistrarCiudadano · CU-01 / PA-01 / RS-09
 
 - **Auth** `Public [auth]`
-- **Request Body** `{ correo: Email; contrasena: Password; nombre: string /* 1–120 */; cedula: string /* XXX-XXXXXXX-X, dígitos ASCII */ }`
+- **Request Body** `{ correo: Email; contrasena: Password; nombre: string /* 1–120 */; cedula: string /* 11 dígitos ASCII con o sin guiones, checksum módulo 10 */ }`
 - **Response** `201` `{ usuarioId: UUID; estado: "PENDIENTE_CONFIRMACION"|"ACTIVA" }`
 - **Errores Específicos** 400 SOLICITUD_INVALIDA; 409 CORREO_EXISTENTE / CEDULA_EXISTENTE
-- **Cédula** Obligatoria y única en el alta. 400 con errors.Cedula para formato inválido. 409 CEDULA_EXISTENTE con errors.cedula si el documento ya existe. Las consultas autorizadas de usuario devuelven null para una cuenta sin documento.
+- **Cédula** Obligatoria y única en el alta. 400 con errors.Cedula para formato o checksum inválido. 409 CEDULA_EXISTENTE con errors.cedula si el documento ya existe. Las consultas autorizadas de usuario devuelven null para una cuenta sin documento.
 - **Efectos / Reglas Críticas** Alta como Ciudadano mediante Supabase Auth. `Location: /api/usuarios/me`. Si corresponde, confirmar mediante el correo de Supabase antes del login.
 
 #### `[POST] /api/auth/login` — IniciarSesion · CU-02 / PA-02 / RS-11
@@ -128,8 +128,8 @@ type Asistencia = { respuesta: string; categoria: CategoriaAsistencia; codigo: C
 - **Auth** `Public [auth]`
 - **Request Body** `{ correo: Email; contrasena: string /* 1–256 */ }`
 - **Response** `200` `Session`
-- **Errores Específicos** 401 CREDENCIALES_INVALIDAS / SESION_EXPIRADA; 403 ACCESO_DENEGADO; 429 CUENTA_BLOQUEADA
-- **Efectos / Reglas Críticas** Normaliza el correo. Registra la sesión de Supabase en AutoCheck. El quinto fallo fija el bloqueo de 15 minutos y todavía responde 401; las solicitudes durante el bloqueo obtienen 429.
+- **Errores Específicos** 401 CREDENCIALES_INVALIDAS / SESION_EXPIRADA; 403 ACCESO_DENEGADO / CORREO_NO_VERIFICADO; 429 CUENTA_BLOQUEADA
+- **Efectos / Reglas Críticas** Normaliza el correo. Registra la sesión de Supabase en AutoCheck. El quinto fallo fija el bloqueo de 15 minutos y todavía responde 401 o 403 CORREO_NO_VERIFICADO; las solicitudes durante el bloqueo obtienen 429.
 
 #### `[POST] /api/auth/refresh` — RenovarSesion · CU-02 / RS-10
 
@@ -154,6 +154,14 @@ type Asistencia = { respuesta: string; categoria: CategoriaAsistencia; codigo: C
 - **Response** `204` `sin cuerpo`
 - **Errores Específicos** 401 RECUPERACION_INVALIDA; 409 RECUPERACION_PENDIENTE; 503 SERVICIO_NO_DISPONIBLE
 - **Efectos / Reglas Críticas** Canje de recuperación con Supabase, barrera temporal a login/refresh/sesiones y revocación local en éxito o resultado incierto. La recuperación conserva el bloqueo de login.
+
+#### `[POST] /api/auth/cambio-contrasena` — CambiarContrasena · CU-02 / RS-09 / RS-10 / RS-03
+
+- **Auth** `Bearer [auth; SesionActiva]`
+- **Request Body** `{ contrasenaActual: string /* 1–256 */; nuevaContrasena: Password }`
+- **Response** `204` `sin cuerpo`
+- **Errores Específicos** 400 SOLICITUD_INVALIDA; 401 CREDENCIALES_INVALIDAS / SESION_EXPIRADA / SESION_INVALIDA; 409 RECUPERACION_PENDIENTE; 429 CUENTA_BLOQUEADA; 503 SERVICIO_NO_DISPONIBLE
+- **Efectos / Reglas Críticas** Comprueba la contraseña actual utilizando Auth y el contador RS-11; revoca las sesiones en éxito o resultado incierto. Iniciar sesión de nuevo después del cambio.
 
 #### `[POST] /api/auth/logout` — CerrarSesion · CU-02 / RS-10
 
@@ -660,4 +668,4 @@ El payload de `actualizada` dentro del sobre de Supabase sigue este esquema.
 | PDF y QR | DEC-LIFECYCLE-01 C04 incluye 503 de dependencia aunque la tabla corta de `endpoints.md` para PDF lo omita. C05 y el contrato QR v1.3 usan cuatro campos públicos, con 404/409 para ausencia/integridad. |
 | Asistencia | Usar los tres campos de `Asistencia` incluso para error HTTP de la aplicación. La UI aplica contingencia local ante aborto/red; la distingue de un 503 recibido. |
 
-Inventario de 60 operaciones de negocio, dos rutas de salud y dos montajes condicionales de documentación. Las fichas tipadas alimentan el generador. Cualquier edición de este archivo cambia su huella de procedencia y requiere sincronizar el derivado para que pase `contract:check`.
+Inventario de 61 operaciones de negocio, dos rutas de salud y dos montajes condicionales de documentación. Las fichas tipadas alimentan el generador. Cualquier edición de este archivo cambia su huella de procedencia y requiere sincronizar el derivado para que pase `contract:check`.

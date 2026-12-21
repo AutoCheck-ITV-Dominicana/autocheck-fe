@@ -1,7 +1,7 @@
 import { expect, test } from "@playwright/test";
 import { randomUUID } from "node:crypto";
 import { actors, testCedula } from "./fixtures/srs";
-import { endpoint, loginPage } from "./fixtures/fullstack";
+import { endpoint, loginPage, retryAuthQuota } from "./fixtures/fullstack";
 
 test.use({ actionTimeout: 15000 });
 
@@ -127,4 +127,32 @@ test("comparación visual de los tres paneles conectados", async ({ page }, info
     await page.getByRole("button", { name: "Cerrar sesión" }).click();
     await expect(page).toHaveURL("/login");
   }
+});
+
+test("CU-02 cambia la contraseña desde el perfil y exige la contraseña actual", async ({ page, request }) => {
+  test.setTimeout(250_000);
+  const correo = "change-" + randomUUID() + "@example.test";
+  const contrasena = actors.citizen.contrasena;
+  const nueva = "Nueva!" + randomUUID();
+  const registration = { correo, contrasena, nombre: "Cuenta de cambio", cedula: testCedula() };
+  const registered = await retryAuthQuota(() => request.post(endpoint("/api/auth/registro"), { data: registration }));
+  expect(registered.status()).toBe(201);
+  await loginPage(page, { correo, contrasena }, true);
+  await expect(page.getByRole("heading", { name: "Área ciudadana" })).toBeVisible();
+  await page.goto("/ciudadano/perfil/seguridad");
+  const changePassword = () => retryAuthQuota(async () => {
+    const pending = page.waitForResponse(response => new URL(response.url()).pathname === "/api/session/cambio-contrasena");
+    await page.getByRole("button", { name: "Cambiar contraseña", exact: true }).click();
+    return pending;
+  });
+
+  await page.getByLabel("Contraseña actual").fill("incorrecta");
+  await page.getByLabel("Nueva contraseña").fill(nueva);
+  expect((await changePassword()).status()).toBe(401);
+  await expect(page.getByRole("alert").filter({ hasText: /contraseña actual no es válida/ })).toBeVisible();
+  await page.getByLabel("Contraseña actual").fill(contrasena);
+  expect((await changePassword()).status()).toBe(204);
+  await expect(page).toHaveURL(/\/login$/);
+  await loginPage(page, { correo, contrasena: nueva }, true);
+  await expect(page.getByRole("heading", { name: "Área ciudadana" })).toBeVisible();
 });

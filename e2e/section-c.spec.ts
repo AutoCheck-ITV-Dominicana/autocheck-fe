@@ -27,12 +27,12 @@ test("PA-02 el reloj del servidor desbloquea a las 15:00 y un restablecimiento c
   expect((await tryLogin("Fixture123")).status()).toBe(200);
   for (let attempt = 0; attempt < 5; attempt++) expect((await tryLogin("ClaveErrada1")).status()).toBe(401);
   expect((await request.post(backend + "/api/auth/restablecimiento", {
-    data: { token: "lock-fixture", nuevaContrasena: "Fixture456" },
+    data: { token: "lock-fixture", nuevaContrasena: "Fixture456!" },
   })).status()).toBe(204);
   await request.post(backend + "/__fixture/lock-clock", { data: { advanceMs: 899_000 } });
   await page.goto("/login");
   await page.getByLabel("Correo electrónico").filter({ visible: true }).fill(correo);
-  await page.getByLabel("Contraseña", { exact: true }).filter({ visible: true }).fill("Fixture456");
+  await page.getByLabel("Contraseña", { exact: true }).filter({ visible: true }).fill("Fixture456!");
   await page.getByRole("button", { name: "Iniciar sesión" }).click();
   await expect(page.getByRole("main").getByRole("alert")).toHaveText("Cuenta bloqueada. Vuelve a intentar en 1 s.");
   await request.post(backend + "/__fixture/lock-clock", { data: { advanceMs: 1000 } });

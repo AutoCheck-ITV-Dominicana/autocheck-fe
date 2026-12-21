@@ -1,4 +1,4 @@
-import { expect, type APIRequestContext, type APIResponse, type Page } from "@playwright/test";
+import { expect, type APIRequestContext, type APIResponse, type Page, type Response } from "@playwright/test";
 import { randomUUID } from "node:crypto";
 import type { Bloque, Inspeccion, Pago, Session, Vehiculo } from "../../src/shared/api/contract.generated";
 import { dominicanDay } from "../../src/shared/dates/dominican";
@@ -10,6 +10,15 @@ const fixtureSessions = new Map<Actor, Session>();
 
 export function endpoint(path: string) { return upstream + path; }
 
+export async function retryAuthQuota<T extends APIResponse | Response>(action: () => Promise<T>): Promise<T> {
+  const response = await action();
+  if (response.status() !== 429 || (await response.json()).codigo === "CUENTA_BLOQUEADA") return response;
+  const wait = Number(response.headers()["retry-after"] ?? 60);
+  if (!Number.isFinite(wait) || wait < 1 || wait > 60) return response;
+  await new Promise(resolve => setTimeout(resolve, (wait + 1) * 1000));
+  return action();
+}
+
 export async function loginPage(page: Page, actor: Actor | { correo: string; contrasena: string }, retryRateLimit = false) {
   const credentials = typeof actor === "string" ? actors[actor] : actor;
   await page.goto("/login");
@@ -17,14 +26,11 @@ export async function loginPage(page: Page, actor: Actor | { correo: string; con
   await page.getByLabel("Contraseña", { exact: true }).filter({ visible: true }).fill(credentials.contrasena);
   const login = () => page.getByRole("button", { name: "Iniciar sesión" }).click();
   if (!retryRateLimit) return login();
-  const responsePromise = page.waitForResponse(response => new URL(response.url()).pathname === "/api/session/login");
-  await login();
-  const response = await responsePromise;
-  if (response.status() !== 429 || (await response.json()).codigo === "CUENTA_BLOQUEADA") return;
-  const wait = Number(response.headers()["retry-after"] ?? 60);
-  if (!Number.isFinite(wait) || wait < 1 || wait > 60) return;
-  await new Promise(resolve => setTimeout(resolve, (wait + 1) * 1000));
-  await login();
+  await retryAuthQuota(async () => {
+    const pending = page.waitForResponse(response => new URL(response.url()).pathname === "/api/session/login");
+    await login();
+    return pending;
+  });
 }
 
 async function checked<T>(response: APIResponse, expected: number): Promise<T> {
