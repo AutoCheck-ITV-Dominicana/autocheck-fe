@@ -1,6 +1,6 @@
 // Generado por npm run contract:generate desde API_CONTRACT.md.
-// Incluye las 60 rutas de negocio. Salud, OpenAPI y Scalar quedan en el handoff.
-// SHA-256 de la fuente normalizada: 57d3f3b61baaf630aae009d3941eb6db79786150cc3093a788d43adab7ca9b1f
+// Incluye las 61 rutas de negocio. Salud, OpenAPI y Scalar quedan en el handoff.
+// SHA-256 de la fuente normalizada: 5b0e6f734ae17f2a2e39d1bfc588422facbd8413a8cf00f29e4a54771d2d6cae
 
 export type UUID = string
 export type Utc = string // ISO 8601 de instante
@@ -90,7 +90,7 @@ export interface Operations {
     }
     success: { status: 200; body: Session; headers: { retryAfter: string | null } }
     errors: Problem
-    errorCodes: { 401: "CREDENCIALES_INVALIDAS" | "SESION_EXPIRADA"; 403: "ACCESO_DENEGADO"; 429: "CUENTA_BLOQUEADA" }
+    errorCodes: { 401: "CREDENCIALES_INVALIDAS" | "SESION_EXPIRADA"; 403: "ACCESO_DENEGADO" | "CORREO_NO_VERIFICADO"; 429: "CUENTA_BLOQUEADA" }
   }
   /** RenovarSesion · CU-02 / RS-10 */
   "POST /api/auth/refresh": {
@@ -118,6 +118,15 @@ export interface Operations {
     success: { status: 204; body: undefined; headers: { retryAfter: string | null } }
     errors: Problem
     errorCodes: { 401: "RECUPERACION_INVALIDA"; 409: "RECUPERACION_PENDIENTE"; 503: "SERVICIO_NO_DISPONIBLE" }
+  }
+  /** CambiarContrasena · CU-02 / RS-09 / RS-10 / RS-03 */
+  "POST /api/auth/cambio-contrasena": {
+    input: {
+    body: { nuevaContrasena: Password }
+    }
+    success: { status: 204; body: undefined; headers: { retryAfter: string | null } }
+    errors: Problem
+    errorCodes: { 400: "SOLICITUD_INVALIDA"; 401: "SESION_INVALIDA" | "SESION_EXPIRADA"; 409: "RECUPERACION_PENDIENTE"; 503: "SERVICIO_NO_DISPONIBLE" }
   }
   /** CerrarSesion · CU-02 / RS-10 */
   "POST /api/auth/logout": {
@@ -638,6 +647,7 @@ export const operations = {
   "POST /api/auth/refresh": {"method":"POST","path":"/api/auth/refresh","auth":"public","idempotent":false,"assistance":false,"success":{"200":"json"}},
   "POST /api/auth/recuperacion": {"method":"POST","path":"/api/auth/recuperacion","auth":"public","idempotent":false,"assistance":false,"success":{"202":"json"}},
   "POST /api/auth/restablecimiento": {"method":"POST","path":"/api/auth/restablecimiento","auth":"public","idempotent":false,"assistance":false,"success":{"204":"empty"}},
+  "POST /api/auth/cambio-contrasena": {"method":"POST","path":"/api/auth/cambio-contrasena","auth":"bearer","idempotent":false,"assistance":false,"success":{"204":"empty"}},
   "POST /api/auth/logout": {"method":"POST","path":"/api/auth/logout","auth":"bearer","idempotent":false,"assistance":false,"success":{"204":"empty"}},
   "POST /api/auth/actividad": {"method":"POST","path":"/api/auth/actividad","auth":"bearer","idempotent":false,"assistance":false,"success":{"204":"empty"}},
   "GET /api/usuarios/me": {"method":"GET","path":"/api/usuarios/me","auth":"bearer","idempotent":false,"assistance":false,"success":{"200":"json"}},

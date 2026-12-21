@@ -1,12 +1,17 @@
 import { z } from "zod";
 import { uuid } from "@/core/search";
+import { dominicanDay } from "@/shared/dates/dominican";
 
 const contractMinYear = 1900;
 const contractMaxYear = 2100;
 
 export type VehicleYearBounds = { minYear: number; maxYear: number };
 
-export function vehicleYearBounds(floor?: string, offset?: string, currentYear = new Date().getUTCFullYear()): VehicleYearBounds {
+export function currentVehicleYear(date = new Date()) {
+  return Number(dominicanDay(date).slice(0, 4));
+}
+
+export function vehicleYearBounds(floor?: string, offset?: string, currentYear = currentVehicleYear()): VehicleYearBounds {
   const upper = /^\d+$/.test(offset ?? "") ? Number(offset) : 1;
   const lower = /^\d{4}$/.test(floor ?? "") ? Number(floor) : contractMinYear;
   const maxYear = Math.min(currentYear + upper, contractMaxYear);

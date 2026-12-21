@@ -10,9 +10,11 @@ const roles = {
   "ciudadano@example.invalid": "Ciudadano",
   "admin@example.invalid": "Administrador",
   "lock-c@example.invalid": "Ciudadano",
+  "cambio-e2e@example.invalid": "Ciudadano",
   ...Object.fromEntries(Object.keys(personas).map((correo) => [correo, "Administrador"])),
 };
 const lockClock = { now: 0, until: 0, count: 0, password: "Fixture123" };
+let changedPassword = "Fixture123";
 const citizenId = randomUUID();
 const certificadoId = "00000000-0000-4000-8000-000000000002";
 
@@ -140,7 +142,7 @@ const server = createServer(async (request, response) => {
           return problem(response, 401, "CREDENCIALES_INVALIDAS");
         }
         lockClock.count = 0;
-      } else if (contrasena !== "Fixture123" || (!managed && !Object.hasOwn(roles, correo))) {
+      } else if (contrasena !== (correo === "cambio-e2e@example.invalid" ? changedPassword : "Fixture123") || (!managed && !Object.hasOwn(roles, correo))) {
         return problem(response, 401, "CREDENCIALES_INVALIDAS");
       }
       const rol = roles[correo];
@@ -191,6 +193,15 @@ const server = createServer(async (request, response) => {
       return empty(response, 204);
     }
     if (unusable) return problem(response, 401, "SESION_EXPIRADA");
+    if (route === "POST /api/auth/cambio-contrasena") {
+      if (actor.user.correo !== "cambio-e2e@example.invalid") return problem(response, 403, "ACCESO_DENEGADO");
+      const { nuevaContrasena } = await readJson(request);
+      changedPassword = nuevaContrasena;
+      for (const session of sessions.values()) {
+        if (session.actor.user.correo === actor.user.correo) session.actor.revoked = true;
+      }
+      return empty(response, 204);
+    }
     if (route === "GET /api/usuarios/me") return actor.profileUnavailable
       ? problem(response, 503, "SERVICIO_NO_DISPONIBLE") : json(response, 200, { cedula: null, ...actor.user });
     if (route === "POST /api/auth/actividad") {

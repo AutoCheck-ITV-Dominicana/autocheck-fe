@@ -128,7 +128,7 @@ type Asistencia = { respuesta: string; categoria: CategoriaAsistencia; codigo: C
 - **Auth** `Public [auth]`
 - **Request Body** `{ correo: Email; contrasena: string /* 1–256 */ }`
 - **Response** `200` `Session`
-- **Errores Específicos** 401 CREDENCIALES_INVALIDAS / SESION_EXPIRADA; 403 ACCESO_DENEGADO; 429 CUENTA_BLOQUEADA
+- **Errores Específicos** 401 CREDENCIALES_INVALIDAS / SESION_EXPIRADA; 403 ACCESO_DENEGADO / CORREO_NO_VERIFICADO; 429 CUENTA_BLOQUEADA
 - **Efectos / Reglas Críticas** Normaliza el correo. Registra la sesión de Supabase en AutoCheck. El quinto fallo fija el bloqueo de 15 minutos y todavía responde 401; las solicitudes durante el bloqueo obtienen 429.
 
 #### `[POST] /api/auth/refresh` — RenovarSesion · CU-02 / RS-10
@@ -154,6 +154,14 @@ type Asistencia = { respuesta: string; categoria: CategoriaAsistencia; codigo: C
 - **Response** `204` `sin cuerpo`
 - **Errores Específicos** 401 RECUPERACION_INVALIDA; 409 RECUPERACION_PENDIENTE; 503 SERVICIO_NO_DISPONIBLE
 - **Efectos / Reglas Críticas** Canje de recuperación con Supabase, barrera temporal a login/refresh/sesiones y revocación local en éxito o resultado incierto. La recuperación conserva el bloqueo de login.
+
+#### `[POST] /api/auth/cambio-contrasena` — CambiarContrasena · CU-02 / RS-09 / RS-10 / RS-03
+
+- **Auth** `Bearer [auth; SesionActiva]`
+- **Request Body** `{ nuevaContrasena: Password }`
+- **Response** `204` `sin cuerpo`
+- **Errores Específicos** 400 SOLICITUD_INVALIDA; 401 SESION_INVALIDA / SESION_EXPIRADA; 409 RECUPERACION_PENDIENTE; 503 SERVICIO_NO_DISPONIBLE
+- **Efectos / Reglas Críticas** [PENDIENTE_EN_BACKEND] Disponible al desplegar autocheck-api #29. La API revalida la sesión dentro de la barrera durable, actualiza la contraseña y revoca las sesiones en éxito o resultado incierto.
 
 #### `[POST] /api/auth/logout` — CerrarSesion · CU-02 / RS-10
 
@@ -660,4 +668,4 @@ El payload de `actualizada` dentro del sobre de Supabase sigue este esquema.
 | PDF y QR | DEC-LIFECYCLE-01 C04 incluye 503 de dependencia aunque la tabla corta de `endpoints.md` para PDF lo omita. C05 y el contrato QR v1.3 usan cuatro campos públicos, con 404/409 para ausencia/integridad. |
 | Asistencia | Usar los tres campos de `Asistencia` incluso para error HTTP de la aplicación. La UI aplica contingencia local ante aborto/red; la distingue de un 503 recibido. |
 
-Inventario de 60 operaciones de negocio, dos rutas de salud y dos montajes condicionales de documentación. Las fichas tipadas alimentan el generador. Cualquier edición de este archivo cambia su huella de procedencia y requiere sincronizar el derivado para que pase `contract:check`.
+Inventario de 61 operaciones de negocio, dos rutas de salud y dos montajes condicionales de documentación. Las fichas tipadas alimentan el generador. Cualquier edición de este archivo cambia su huella de procedencia y requiere sincronizar el derivado para que pase `contract:check`.

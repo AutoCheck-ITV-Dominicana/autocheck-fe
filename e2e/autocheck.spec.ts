@@ -173,6 +173,7 @@ test("protege el inicio de cambio desde el perfil y conserva un enlace de recupe
   await expect(page).toHaveURL("/ciudadano");
   await page.goto("/ciudadano/perfil/seguridad");
   await expect(page.getByRole("heading", { name: "Cambiar contraseña" })).toBeVisible();
+  await page.getByText("Cambiar por correo", { exact: true }).click();
   await page.getByRole("button", { name: "Enviar enlace de cambio" }).click();
   await expect(page.getByText("Revisa tu correo. Te enviamos un enlace para cambiar tu contraseña.")).toBeVisible();
 
@@ -185,6 +186,34 @@ test("protege el inicio de cambio desde el perfil y conserva un enlace de recupe
   await expect(page.getByRole("main").getByRole("alert")).toContainText("El enlace es inválido o venció.");
   await expect(page.getByRole("link", { name: "Solicitar un nuevo enlace" })).toBeVisible();
   await expect(page.getByText("Detalle privado de recuperación")).toHaveCount(0);
+});
+
+test("el cambio directo exige sesión ciudadana y permite ingresar con la nueva contraseña", async ({ page }) => {
+  const attempt = () => page.request.post("/api/session/cambio-directo", {
+    headers: { Origin: app }, data: { nuevaContrasena: "CambioE2e1!" },
+  });
+  expect((await attempt()).status()).toBe(401);
+  await login(page, "admin");
+  await expect(page).toHaveURL("/admin");
+  expect((await attempt()).status()).toBe(403);
+  await page.context().clearCookies();
+
+  await login(page, "cambio-e2e");
+  await expect(page).toHaveURL("/ciudadano");
+  await page.goto("/ciudadano/perfil/seguridad");
+  await page.getByLabel("Nueva contraseña").filter({ visible: true }).fill("CambioE2e1!");
+  await page.getByRole("button", { name: "Guardar contraseña" }).click();
+  await expect(page).toHaveURL("/login?contrasena=cambiada");
+  await expect(page.getByText("Contraseña actualizada. Inicia sesión de nuevo.")).toBeVisible();
+  expect((await page.context().cookies()).some(({ name }) => name === "__Host-autocheck-access")).toBe(false);
+
+  await page.getByLabel("Correo electrónico").fill("cambio-e2e@example.invalid");
+  await page.getByLabel("Contraseña", { exact: true }).filter({ visible: true }).fill("Fixture123");
+  await page.getByRole("button", { name: "Iniciar sesión" }).click();
+  await expect(page.getByRole("main").getByRole("alert")).toHaveText("Correo o contraseña incorrectos.");
+  await page.getByLabel("Contraseña", { exact: true }).filter({ visible: true }).fill("CambioE2e1!");
+  await page.getByRole("button", { name: "Iniciar sesión" }).click();
+  await expect(page).toHaveURL("/ciudadano");
 });
 
 test("el registro admite teclado, objetivos táctiles y WCAG AA en cuatro anchos", async ({ page }) => {

@@ -3,7 +3,7 @@ import userEvent from "@testing-library/user-event";
 import type { ReactNode } from "react";
 import { expect, it, vi } from "vitest";
 import { ArchiveVehicle, VehicleForm } from "./form";
-import { catalogRequestInput, vehicleForm, vehicleYearBounds } from "./validation";
+import { catalogRequestInput, currentVehicleYear, vehicleForm, vehicleYearBounds } from "./validation";
 import { unconfirmedChange } from "@/features/citizen/forms";
 
 vi.mock("@/components/ui/dialog", () => ({
@@ -30,6 +30,8 @@ it("limpia el modelo cuando cambia la marca", async () => {
 });
 
 it("valida los límites del año y el conjunto de caracteres del VIN", () => {
+  expect(currentVehicleYear(new Date("2027-01-01T02:00:00Z"))).toBe(2026);
+  expect(currentVehicleYear(new Date("2027-01-01T04:00:00Z"))).toBe(2027);
   const defaults = vehicleYearBounds(undefined, undefined, 2026);
   expect(defaults).toEqual({ minYear: 1900, maxYear: 2027 });
   const schema = vehicleForm(vehicleYearBounds("1950", "2", 2026));

@@ -8,6 +8,7 @@ export const authMessages: Readonly<Record<string, string>> = {
   CORREO_INVALIDO: "Escribe un correo válido.",
   CORREO_MX_INVALIDO: "El dominio de este correo no recibe mensajes. Revisa la dirección.",
   RECUPERACION_INVALIDA: "El enlace es inválido o venció. Solicita uno nuevo.",
+  RECUPERACION_PENDIENTE: "Ya hay un cambio de contraseña en curso. Intenta de nuevo en unos minutos.",
   SESION_EXPIRADA: "Tu sesión expiró. Inicia sesión de nuevo.",
   ACCESO_DENEGADO: "No tienes acceso a esta operación.",
 };

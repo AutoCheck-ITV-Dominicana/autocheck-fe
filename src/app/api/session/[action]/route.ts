@@ -1,13 +1,13 @@
 import type { NextRequest } from "next/server";
 import { refreshRejectedHeader } from "@/features/identity/bff-client";
-import { loginSchema, recoverySchema, registrationSchema, resetSubmissionSchema } from "@/features/identity/schemas";
+import { loginSchema, recoverySchema, registrationSchema, resetSchema, resetSubmissionSchema } from "@/features/identity/schemas";
 import { acceptsMail } from "@/features/identity/mail-domain";
 import { confirmationPath, emailProvider } from "@/features/identity/supabase-email";
 import { authCode, authFieldErrors } from "@/features/identity/auth-feedback";
 import { viewProfile } from "@/features/identity/profile";
 import { recoveryCookie, recoveryProof, setRecoveryCookie } from "@/features/identity/recovery-link";
 import type { Problem } from "@/shared/api/contract.generated";
-import { backendSession, RefreshRejected } from "@/features/identity/session-server";
+import { backendSession, directPasswordChangeEnabled, RefreshRejected } from "@/features/identity/session-server";
 import { autoCheckApi } from "@/shared/api/server";
 import { bffResponse, boundedJson, isJsonRequest, sameOrigin } from "@/shared/http/bff";
 
@@ -33,7 +33,7 @@ export async function POST(request: NextRequest, context: RouteContext<"/api/ses
   const { action } = await context.params;
   const session = backendSession(request.cookies);
   const { signal } = request;
-  const bodyActions = ["login", "registro", "reenviar", "recuperacion", "restablecimiento"];
+  const bodyActions = ["login", "registro", "reenviar", "recuperacion", "restablecimiento", "cambio-directo"];
   let body: unknown;
   if (bodyActions.includes(action)) {
     if (!isJsonRequest(request)) return bffResponse(415);
@@ -69,7 +69,12 @@ export async function POST(request: NextRequest, context: RouteContext<"/api/ses
         if (!await acceptsMail(parsed.data.correo.split("@")[1])) {
           return bffResponse(422, { codigo: "CORREO_MX_INVALIDO" }, undefined, "application/problem+json");
         }
-        return relayAuth(await autoCheckApi().request("POST /api/auth/registro", { body: parsed.data }, { signal }));
+        const result = await autoCheckApi().request("POST /api/auth/registro", { body: parsed.data }, { signal });
+        if (!result.ok && result.error?.codigo === "SOLICITUD_INVALIDA"
+          && result.error.detail === "El dominio del correo no admite mensajes.") {
+          return bffResponse(result.status, { codigo: "CORREO_MX_INVALIDO" }, undefined, "application/problem+json");
+        }
+        return relayAuth(result);
       }
       case "reenviar": {
         const parsed = recoverySchema.safeParse(body);
@@ -89,6 +94,17 @@ export async function POST(request: NextRequest, context: RouteContext<"/api/ses
         const parsed = recoverySchema.safeParse(body);
         if (!parsed.success) return bffResponse(400);
         return relayAuth(await autoCheckApi().request("POST /api/auth/recuperacion", { body: parsed.data }, { signal }));
+      }
+      case "cambio-directo": {
+        if (!directPasswordChangeEnabled()) return bffResponse(503);
+        const parsed = resetSchema.safeParse(body);
+        if (!parsed.success) return bffResponse(400);
+        const profile = await session.profile(true, signal);
+        if (profile.state !== "active") return respondProfile(profile, true);
+        if (profile.perfil.rol !== "Ciudadano") return session.commit(bffResponse(403));
+        const result = await session.api(false).request("POST /api/auth/cambio-contrasena", { body: parsed.data }, { signal });
+        if (result.ok) session.clear();
+        return session.commit(result.status === 404 ? bffResponse(503) : relayAuth(result));
       }
       case "cambiar-contrasena": {
         if (!session.access()) return bffResponse(401);
@@ -148,7 +164,8 @@ export async function POST(request: NextRequest, context: RouteContext<"/api/ses
     }
   } catch (error) {
     if (error instanceof RefreshRejected) {
-      const response = relay(error.result);
+      const response = action === "cambio-directo" || action === "cambiar-contrasena"
+        ? relayAuth(error.result) : relay(error.result);
       if (error.result.kind === "application-session") response.headers.set(refreshRejectedHeader, "1");
       return session.commit(response);
     }

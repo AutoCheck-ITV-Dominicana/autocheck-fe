@@ -11,6 +11,7 @@ import type { CatalogoItem } from "@/shared/api/contract.generated";
 import type { citizenContext } from "@/features/citizen/server";
 import { archiveVehicle, requestCatalogOption, saveVehicle } from "./actions";
 import { ArchiveVehicle, VehicleForm } from "./form";
+import { currentVehicleYear } from "./validation";
 import { configuredVehicleYears } from "./year-config";
 
 const path = "/ciudadano/vehiculos";
@@ -78,7 +79,7 @@ export function VehicleEditor({ id, booking = false, requestId }: { id?: string;
     }
     const edit = vehicle ? { id: vehicle.id, version: vehicle.version } : null;
     const years = configuredVehicleYears();
-    const defaultYear = Math.min(Math.max(new Date().getUTCFullYear(), years.minYear), years.maxYear);
+    const defaultYear = Math.min(Math.max(currentVehicleYear(), years.minYear), years.maxYear);
     const values = vehicle
       ? { matricula: vehicle.matricula, vin: vehicle.vin, anio: String(vehicle.anio), modeloId: vehicle.modeloId, colorId: vehicle.colorId }
       : { matricula: "", vin: "", anio: String(defaultYear), modeloId: selected?.tipo === "modelos" ? entry?.id ?? "" : "",

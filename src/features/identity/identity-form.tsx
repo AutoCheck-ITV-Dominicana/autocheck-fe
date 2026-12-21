@@ -316,7 +316,24 @@ export function RecoveryForm() {
     }} />;
 }
 
+const newPasswordField = {
+  name: "nuevaContrasena", label: "Nueva contraseña", type: "password", autoComplete: "new-password", checklist: true,
+} as const;
+
 export function ChangePasswordForm() {
+  const { clear } = useSession();
+
+  return <IdentityForm<z.infer<typeof resetSchema>> resolver={zodResolver(resetSchema)}
+    defaults={{ nuevaContrasena: "" }} fields={[newPasswordField]}
+    label="Guardar contraseña"
+    submit={async (body) => {
+      await sessionAction("cambio-directo", body);
+      clear();
+      window.location.replace("/login?contrasena=cambiada");
+    }} />;
+}
+
+export function RequestPasswordChangeForm() {
   return <IdentityForm resolver={zodResolver(z.strictObject({}))}
     defaults={{}} fields={[]} label="Enviar enlace de cambio"
     submit={async () => {
@@ -330,7 +347,7 @@ export function ResetForm({ flow }: { flow: string }) {
 
   return <IdentityForm<z.infer<typeof resetSchema>> resolver={zodResolver(resetSchema)}
     defaults={{ nuevaContrasena: "" }}
-    fields={[{ name: "nuevaContrasena", label: "Nueva contraseña", type: "password", autoComplete: "new-password", checklist: true }]}
+    fields={[newPasswordField]}
     label="Restablecer contraseña"
     submit={async (body) => {
       await sessionAction("restablecimiento", { ...body, flow });
