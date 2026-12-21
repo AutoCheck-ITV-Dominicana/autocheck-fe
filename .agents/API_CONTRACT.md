@@ -42,7 +42,7 @@ type VehiculoInput = { matricula: string /* 1–20, ^[A-Za-z0-9-]+$ */; vin: str
 type Vehiculo = Omit<VehiculoInput, "version"> & { id: UUID; version: Version; archivadoUtc: Utc | null; catalogo?: VehiculoCatalogo }
 type VehiculoCatalogo = { marcaId: UUID | null; marca: string | null; modelo: string; color: string; modeloActivo: boolean; colorActivo: boolean }
 type CatalogoTipo = "marcas" | "modelos" | "colores" | "categorias" | "defectos-categorias-v1" | "defectos-subcategorias-v1"
-type CatalogoEntradaInput = { tipo: "marcas" | "modelos" | "colores"; nombre: string; marcaId?: UUID }
+type CatalogoEntradaInput = { tipo: "marcas" | "modelos" | "colores"; nombre: string /* 1–80 tras trim y NFC */; marcaId?: UUID /* obligatorio y no vacío para modelos; ausente en marcas y colores */ }
 type CatalogoItem = { id: UUID; nombre: string; padreId: UUID | null }
 type SolicitudCatalogoInput = { tipo: "modelos" | "colores"; nombre: string; marcaId?: UUID | null; marca?: string | null }
 type SolicitudCatalogo = { id: UUID; tipo: "modelos" | "colores"; nombre: string; marca: string | null; estado: "PENDIENTE" | "DISPONIBLE" | "RECHAZADA"; catalogoId: UUID | null; motivo: string | null; opcion?: CatalogoItem | null }
@@ -317,7 +317,7 @@ type Asistencia = { respuesta: string; categoria: CategoriaAsistencia; codigo: C
 - **Request Body** `CatalogoEntradaInput`
 - **Response** `201` `CatalogoItem`
 - **Errores Específicos** 400 SOLICITUD_INVALIDA; 403 ACCESO_DENEGADO; 409 REGISTRO_DUPLICADO
-- **Efectos / Reglas Críticas** Administrador global. El modelo requiere una marca activa. Normaliza nombres, audita el alta y vincula solicitudes pendientes con coincidencia exacta.
+- **Efectos / Reglas Críticas** Administrador global. El modelo requiere una marca activa. El nombre admite letras, dígitos decimales, espacios y `- . / + ( ) & '`; requiere al menos una letra o dígito. Normaliza nombres, audita el alta y vincula solicitudes pendientes con coincidencia exacta. Candidato `autocheck-api#28`, sujeto a su migración antes de promover el frontend.
 
 ## Centros, rampas y citas
 

@@ -1,6 +1,6 @@
 // Generado por npm run contract:generate desde API_CONTRACT.md.
-// Incluye las 59 rutas de negocio. Salud, OpenAPI y Scalar quedan en el handoff.
-// SHA-256 de la fuente normalizada: 7739d729d4e0ce948653a2d5a3ef1ddc37e9e1dbafb181f2fb00c9d57bda6471
+// Incluye las 60 rutas de negocio. Salud, OpenAPI y Scalar quedan en el handoff.
+// SHA-256 de la fuente normalizada: 46611f3879d7e08b91412dcb5d1ffdc7c0caff5601b31fe8a64dde42aaad9cec
 
 export type UUID = string
 export type Utc = string // ISO 8601 de instante
@@ -31,7 +31,7 @@ export type VehiculoInput = { matricula: string /* 1–20, ^[A-Za-z0-9-]+$ */; v
 export type Vehiculo = Omit<VehiculoInput, "version"> & { id: UUID; version: Version; archivadoUtc: Utc | null; catalogo?: VehiculoCatalogo }
 export type VehiculoCatalogo = { marcaId: UUID | null; marca: string | null; modelo: string; color: string; modeloActivo: boolean; colorActivo: boolean }
 export type CatalogoTipo = "marcas" | "modelos" | "colores" | "categorias" | "defectos-categorias-v1" | "defectos-subcategorias-v1"
-export type CatalogoEntradaInput = { tipo: "marcas" | "modelos" | "colores"; nombre: string; marcaId?: UUID }
+export type CatalogoEntradaInput = { tipo: "marcas" | "modelos" | "colores"; nombre: string /* 1–80 tras trim y NFC */; marcaId?: UUID /* obligatorio y no vacío para modelos; ausente en marcas y colores */ }
 export type CatalogoItem = { id: UUID; nombre: string; padreId: UUID | null }
 export type SolicitudCatalogoInput = { tipo: "modelos" | "colores"; nombre: string; marcaId?: UUID | null; marca?: string | null }
 export type SolicitudCatalogo = { id: UUID; tipo: "modelos" | "colores"; nombre: string; marca: string | null; estado: "PENDIENTE" | "DISPONIBLE" | "RECHAZADA"; catalogoId: UUID | null; motivo: string | null; opcion?: CatalogoItem | null }

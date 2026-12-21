@@ -108,7 +108,7 @@ const metadata = operations.map(({ key, method, path, auth, idempotent, assistan
   }) + ",");
 const output = [
   "// Generado por npm run contract:generate desde API_CONTRACT.md.",
-  "// Incluye las 59 rutas de negocio. Salud, OpenAPI y Scalar quedan en el handoff.",
+  "// Incluye las " + operations.length + " rutas de negocio. Salud, OpenAPI y Scalar quedan en el handoff.",
   "// SHA-256 de la fuente normalizada: " + createHash("sha256").update(source).digest("hex"),
   "",
   exported,
