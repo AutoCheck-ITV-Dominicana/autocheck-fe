@@ -1,6 +1,6 @@
 import type { NextRequest } from "next/server";
 import { refreshRejectedHeader } from "@/features/identity/bff-client";
-import { loginSchema, recoverySchema, registrationSchema, resetSchema, resetSubmissionSchema } from "@/features/identity/schemas";
+import { loginSchema, recoverySchema, registrationSchema, changePasswordSchema, resetSubmissionSchema } from "@/features/identity/schemas";
 import { acceptsMail } from "@/features/identity/mail-domain";
 import { confirmationPath, emailProvider } from "@/features/identity/supabase-email";
 import { authCode, authFieldErrors } from "@/features/identity/auth-feedback";
@@ -97,7 +97,7 @@ export async function POST(request: NextRequest, context: RouteContext<"/api/ses
       }
       case "cambio-directo": {
         if (!directPasswordChangeEnabled()) return bffResponse(503);
-        const parsed = resetSchema.safeParse(body);
+        const parsed = changePasswordSchema.safeParse(body);
         if (!parsed.success) return bffResponse(400);
         const profile = await session.profile(true, signal);
         if (profile.state !== "active") return respondProfile(profile, true);

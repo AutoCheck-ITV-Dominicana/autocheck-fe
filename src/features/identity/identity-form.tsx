@@ -14,7 +14,7 @@ import { useHydrated } from "@/core/use-hydrated";
 import { authFieldErrors, authMessages } from "./auth-feedback";
 import { sessionAction, SessionActionError } from "./bff-client";
 import { roleHome } from "./profile";
-import { loginSchema, passwordRules, recoverySchema, registrationSchema, resetSchema, stripEmailWhitespace } from "./schemas";
+import { changePasswordSchema, loginSchema, passwordRules, recoverySchema, registrationSchema, resetSchema, stripEmailWhitespace } from "./schemas";
 import { CedulaInput } from "./cedula-input";
 import { useSession } from "./session-context";
 
@@ -97,10 +97,11 @@ function FieldInput({ field, type, autoComplete, placeholder, checklist }: {
   );
 }
 
-function IdentityForm<T extends FieldValues>({ resolver, defaults, fields, label, steps, sections, submit, onError, footerLink, successView }: {
+function IdentityForm<T extends FieldValues>({ resolver, defaults, fields, label, messages = authMessages, steps, sections, submit, onError, footerLink, successView }: {
   resolver: Resolver<T>;
   defaults: DefaultValues<T>;
   fields: Field<T>[];
+  messages?: typeof authMessages;
   label: string;
   steps?: readonly string[];
   sections?: readonly string[];
@@ -169,7 +170,7 @@ function IdentityForm<T extends FieldValues>({ resolver, defaults, fields, label
         setMessage(fallback);
         return;
       }
-      setMessage(firstError && sections ? "Revisa el campo indicado." : (problem?.codigo && Object.hasOwn(authMessages, problem.codigo) ? authMessages[problem.codigo] : fallback));
+      setMessage(firstError && sections ? "Revisa el campo indicado." : (problem?.codigo && Object.hasOwn(messages, problem.codigo) ? messages[problem.codigo] : fallback));
     }
   }
 
@@ -323,8 +324,13 @@ const newPasswordField = {
 export function ChangePasswordForm() {
   const { clear } = useSession();
 
-  return <IdentityForm<z.infer<typeof resetSchema>> resolver={zodResolver(resetSchema)}
-    defaults={{ nuevaContrasena: "" }} fields={[newPasswordField]}
+  return <IdentityForm<z.infer<typeof changePasswordSchema>> resolver={zodResolver(changePasswordSchema)}
+    messages={{ ...authMessages, CREDENCIALES_INVALIDAS: "La contraseña actual es incorrecta." }}
+    defaults={{ contrasenaActual: "", nuevaContrasena: "" }}
+    fields={[
+      { name: "contrasenaActual", label: "Contraseña actual", type: "password", autoComplete: "current-password" },
+      newPasswordField,
+    ]}
     label="Guardar contraseña"
     submit={async (body) => {
       await sessionAction("cambio-directo", body);

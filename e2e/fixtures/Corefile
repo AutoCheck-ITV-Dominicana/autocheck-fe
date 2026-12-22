@@ -1,0 +1,6 @@
+.:1053 {
+    bind 127.0.0.1
+    template IN MX example.test gmail.com {
+        answer "{{ .Name }} 60 IN MX 10 mail.example.test."
+    }
+}

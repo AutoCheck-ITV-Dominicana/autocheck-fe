@@ -1,5 +1,5 @@
 import { expect, it } from "vitest";
-import { registrationSchema, resetSchema } from "./schemas";
+import { changePasswordSchema, registrationSchema, resetSchema } from "./schemas";
 
 it.each([
   ["Áññññññ1!", true],
@@ -26,4 +26,14 @@ it("rechaza cédulas con dígito incorrecto y correos con espacios en la fronter
   expect(registrationSchema.safeParse({ ...valid, cedula: "900-0000001-8" }).success).toBe(false);
   expect(registrationSchema.safeParse({ ...valid, correo: "fi xture@example.invalid" }).success).toBe(false);
   expect(registrationSchema.safeParse({ ...valid, correo: " fixture@example.invalid" }).success).toBe(false);
+});
+
+it("exige la contraseña actual solo en el cambio autenticado y conserva su valor literal", () => {
+  const reset = { nuevaContrasena: "Nueva123!" };
+  const change = { ...reset, contrasenaActual: " anterior " };
+  expect(changePasswordSchema.parse(change)).toEqual(change);
+  expect(resetSchema.safeParse(change).success).toBe(false);
+  for (const contrasenaActual of [undefined, "", "   ", "a".repeat(257)]) {
+    expect(changePasswordSchema.safeParse({ ...reset, contrasenaActual }).success).toBe(false);
+  }
 });

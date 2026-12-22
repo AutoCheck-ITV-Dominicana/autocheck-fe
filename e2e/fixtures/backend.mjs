@@ -199,7 +199,8 @@ const server = createServer(async (request, response) => {
     if (unusable) return problem(response, 401, "SESION_EXPIRADA");
     if (route === "POST /api/auth/cambio-contrasena") {
       if (actor.user.correo !== "cambio-e2e@example.invalid") return problem(response, 403, "ACCESO_DENEGADO");
-      const { nuevaContrasena } = await readJson(request);
+      const { contrasenaActual, nuevaContrasena } = await readJson(request);
+      if (contrasenaActual !== changedPassword) return problem(response, 401, "CREDENCIALES_INVALIDAS");
       changedPassword = nuevaContrasena;
       for (const session of sessions.values()) {
         if (session.actor.user.correo === actor.user.correo) session.actor.revoked = true;

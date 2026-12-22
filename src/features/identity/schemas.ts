@@ -39,4 +39,7 @@ export const registrationSchema = z.strictObject({ ...registrationIdentity, ...r
 export const loginSchema = z.strictObject({ correo, contrasena: z.string().min(1).max(256) });
 export const recoverySchema = z.strictObject({ correo });
 export const resetSchema = z.strictObject({ nuevaContrasena: password });
+export const changePasswordSchema = resetSchema.extend({
+  contrasenaActual: z.string().max(256).refine(value => value.trim().length > 0, "Escribe tu contraseña actual."),
+});
 export const resetSubmissionSchema = resetSchema.extend({ flow: z.uuid() });
