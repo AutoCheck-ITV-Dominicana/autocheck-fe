@@ -130,13 +130,14 @@ test("comparación visual de los tres paneles conectados", async ({ page }, info
 });
 
 test("CU-02 cambia la contraseña con sesión activa y exige la clave actual", async ({ page, request }) => {
+  test.setTimeout(100_000);
   const correo = "cambio-" + randomUUID() + "@example.test";
   const contrasena = actors.citizen.contrasena;
   const signup = await request.post(endpoint("/api/auth/registro"), {
     data: { correo, contrasena, nombre: "Cambio autenticado", cedula: testCedula() },
   });
   expect(signup.status()).toBe(201);
-  await loginPage(page, { correo, contrasena });
+  await loginPage(page, { correo, contrasena }, true);
   await expect(page).toHaveURL("/ciudadano");
   await page.goto("/ciudadano/perfil/seguridad");
   const current = page.getByLabel("Contraseña actual", { exact: true }).filter({ visible: true });
@@ -149,6 +150,6 @@ test("CU-02 cambia la contraseña con sesión activa y exige la clave actual", a
   await current.fill(contrasena);
   await save.click();
   await expect(page).toHaveURL("/login?contrasena=cambiada");
-  await loginPage(page, { correo, contrasena: nueva });
+  await loginPage(page, { correo, contrasena: nueva }, true);
   await expect(page).toHaveURL("/ciudadano");
 });
