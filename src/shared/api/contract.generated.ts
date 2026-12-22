@@ -1,6 +1,6 @@
 // Generado por npm run contract:generate desde API_CONTRACT.md.
-// Incluye las 60 rutas de negocio. Salud, OpenAPI y Scalar quedan en el handoff.
-// SHA-256 de la fuente normalizada: 57d3f3b61baaf630aae009d3941eb6db79786150cc3093a788d43adab7ca9b1f
+// Incluye las 61 rutas de negocio. Salud, OpenAPI y Scalar quedan en el handoff.
+// SHA-256 de la fuente normalizada: cf43e1602a906e7331e5cda604b26001a7c25829d6333c7450831bbb982fe5ee
 
 export type UUID = string
 export type Utc = string // ISO 8601 de instante
@@ -8,7 +8,7 @@ export type DiaRD = string // YYYY-MM-DD
 export type Int = number // entero
 export type Version = Int | bigint // >0; entero JSON Int64, bigint fuera del rango seguro de Number
 export type Email = string // requerido, EmailAddress, max. 254
-export type Password = string // 8–256, al menos una letra y un número Unicode
+export type Password = string // 8–256, mayúscula, minúscula, dígito ASCII y puntuación o símbolo Unicode
 export type Hash256 = string // 64 hex minúsculas
 export type Id = { id: UUID }
 export type IK = { "Idempotency-Key": string }
@@ -27,7 +27,7 @@ export type Session = { accessToken: string; refreshToken: string; expiraUtc: Ut
 export type UsuarioActualizado = { id: UUID; correo: string; nombre: string; celular: string; rol: Rol; permisos: Permiso[]; centroId: UUID | null; activo: boolean; version: Version; archivadoUtc: Utc | null }
 export type Usuario = UsuarioActualizado & { cedula: string | null }
 export type Acceso = Omit<UsuarioActualizado, "id" | "correo" | "nombre" | "celular"> & { usuarioId: UUID }
-export type VehiculoInput = { matricula: string /* 1–20, ^[A-Za-z0-9-]+$ */; vin: string /* 17, ^[A-HJ-NPR-Za-hj-npr-z0-9]+$ */; anio: Int /* 1900–2100 */; modeloId: UUID /* no vacío */; colorId: UUID /* no vacío */; version?: Version | null }
+export type VehiculoInput = { matricula: string /* 1–20, ^[A-Za-z0-9-]+$ */; vin: string /* 17, ^[A-HJ-NPR-Za-hj-npr-z0-9]+$ */; anio: Int /* 1900 hasta año dominicano + margen (1 por defecto) */; modeloId: UUID /* no vacío */; colorId: UUID /* no vacío */; version?: Version | null }
 export type Vehiculo = Omit<VehiculoInput, "version"> & { id: UUID; version: Version; archivadoUtc: Utc | null; catalogo?: VehiculoCatalogo }
 export type VehiculoCatalogo = { marcaId: UUID | null; marca: string | null; modelo: string; color: string; modeloActivo: boolean; colorActivo: boolean }
 export type CatalogoTipo = "marcas" | "modelos" | "colores" | "categorias" | "defectos-categorias-v1" | "defectos-subcategorias-v1"
@@ -90,7 +90,7 @@ export interface Operations {
     }
     success: { status: 200; body: Session; headers: { retryAfter: string | null } }
     errors: Problem
-    errorCodes: { 401: "CREDENCIALES_INVALIDAS" | "SESION_EXPIRADA"; 403: "ACCESO_DENEGADO"; 429: "CUENTA_BLOQUEADA" }
+    errorCodes: { 401: "CREDENCIALES_INVALIDAS" | "SESION_EXPIRADA"; 403: "ACCESO_DENEGADO" | "CORREO_NO_VERIFICADO"; 429: "CUENTA_BLOQUEADA" }
   }
   /** RenovarSesion · CU-02 / RS-10 */
   "POST /api/auth/refresh": {
@@ -118,6 +118,15 @@ export interface Operations {
     success: { status: 204; body: undefined; headers: { retryAfter: string | null } }
     errors: Problem
     errorCodes: { 401: "RECUPERACION_INVALIDA"; 409: "RECUPERACION_PENDIENTE"; 503: "SERVICIO_NO_DISPONIBLE" }
+  }
+  /** CambiarContrasena · CU-02 / RS-09 / RS-10 / RS-03 */
+  "POST /api/auth/cambio-contrasena": {
+    input: {
+    body: { contrasenaActual: string; nuevaContrasena: Password }
+    }
+    success: { status: 204; body: undefined; headers: { retryAfter: string | null } }
+    errors: Problem
+    errorCodes: { 400: "SOLICITUD_INVALIDA"; 401: "CREDENCIALES_INVALIDAS" | "SESION_INVALIDA" | "SESION_EXPIRADA"; 409: "RECUPERACION_PENDIENTE"; 429: "CUENTA_BLOQUEADA"; 503: "SERVICIO_NO_DISPONIBLE" }
   }
   /** CerrarSesion · CU-02 / RS-10 */
   "POST /api/auth/logout": {
@@ -638,6 +647,7 @@ export const operations = {
   "POST /api/auth/refresh": {"method":"POST","path":"/api/auth/refresh","auth":"public","idempotent":false,"assistance":false,"success":{"200":"json"}},
   "POST /api/auth/recuperacion": {"method":"POST","path":"/api/auth/recuperacion","auth":"public","idempotent":false,"assistance":false,"success":{"202":"json"}},
   "POST /api/auth/restablecimiento": {"method":"POST","path":"/api/auth/restablecimiento","auth":"public","idempotent":false,"assistance":false,"success":{"204":"empty"}},
+  "POST /api/auth/cambio-contrasena": {"method":"POST","path":"/api/auth/cambio-contrasena","auth":"bearer","idempotent":false,"assistance":false,"success":{"204":"empty"}},
   "POST /api/auth/logout": {"method":"POST","path":"/api/auth/logout","auth":"bearer","idempotent":false,"assistance":false,"success":{"204":"empty"}},
   "POST /api/auth/actividad": {"method":"POST","path":"/api/auth/actividad","auth":"bearer","idempotent":false,"assistance":false,"success":{"204":"empty"}},
   "GET /api/usuarios/me": {"method":"GET","path":"/api/usuarios/me","auth":"bearer","idempotent":false,"assistance":false,"success":{"200":"json"}},

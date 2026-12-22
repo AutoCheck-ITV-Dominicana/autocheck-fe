@@ -38,3 +38,7 @@ La reconciliación es documental. Fuentes recibidas: `AutoCheck_SRS aprobado.pdf
 | `lifecycle-implementation.md`: pruebas HTTP locales con PostgreSQL, proyección idempotente en Atlas aislada y k6 RS-08 en loopback. | Aceptación RS-08 alojada y recorrido conjunto con identidad/proveedores/firma académica del equipo pendientes. |
 | `ic-03-broadcast-2026-11-29.md`: canal público alojado, separación de tópicos y relecturas de navegador en retención y rechazo sandbox con aplicación local. | Se usó una cuenta y un despacho dirigido. Falta evidencia alojada de carrera entre titulares, confirmación, cancelación, abandono, expiración, cambios administrativos y reconexión. |
 | Bloque A, 4 de diciembre de 2026: Playwright con la API .NET fijada en CI, PostgreSQL y Supabase Realtime local. Se verificaron dos titulares, cancelación, expiración, reconexión con lectura REST y reversión tardía en Chromium. [Escenarios IC-03 y PA-04](../e2e/realtime-payment.spec.ts). | Canal público en un entorno aislado. La repetición con Supabase alojado y el paso de recuperación en un buzón real están documentados en [cobertura del frontend](../docs/frontend-coverage.md#verificación-del-bloque-a). |
+
+### CU-02 · API #29 (33e5df9)
+
+El cambio con sesión exige `contrasenaActual` y `nuevaContrasena`. La recuperación con enlace mantiene su contrato independiente. Consulta [la guía de despliegue](../docs/auth-email.md) para activar el cambio directo y configurar las plantillas.

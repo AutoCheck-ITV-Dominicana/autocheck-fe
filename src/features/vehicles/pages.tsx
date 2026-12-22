@@ -7,19 +7,21 @@ import { Card } from "@/components/ui/layout";
 import { pageNumber, pageSize, searchHref, uuid } from "@/core/search";
 import { sectionData } from "@/core/section-server";
 import { CitizenPage } from "@/features/citizen/server";
-import type { CatalogoItem, CatalogoTipo } from "@/shared/api/contract.generated";
+import type { CatalogoItem } from "@/shared/api/contract.generated";
 import type { citizenContext } from "@/features/citizen/server";
 import { archiveVehicle, requestCatalogOption, saveVehicle } from "./actions";
 import { ArchiveVehicle, VehicleForm } from "./form";
+import { currentVehicleYear } from "./validation";
+import { configuredVehicleYears } from "./year-config";
 
 const path = "/ciudadano/vehiculos";
 
-async function catalog(api: Awaited<ReturnType<typeof citizenContext>>["api"], tipo: CatalogoTipo, selected?: string) {
+async function catalog(api: Awaited<ReturnType<typeof citizenContext>>["api"], tipo: "marcas" | "colores") {
   const entries: CatalogoItem[] = [];
   for (let pagina = 1; pagina <= 500000; pagina++) {
     const { items } = await sectionData(api, "GET /api/catalogos/{tipo}", { params: { tipo }, query: { pagina, tamano: pageSize, orden: "frecuencia", direccion: "desc" } });
     entries.push(...items);
-    if (items.length < pageSize || (tipo === "marcas" && !selected) || items.some((item) => item.id === selected)) break;
+    if (items.length < pageSize) break;
   }
   return entries;
 }
@@ -76,9 +78,11 @@ export function VehicleEditor({ id, booking = false, requestId }: { id?: string;
       colors.unshift({ id: vehicle.colorId, nombre: labels.color, padreId: null });
     }
     const edit = vehicle ? { id: vehicle.id, version: vehicle.version } : null;
+    const years = configuredVehicleYears();
+    const defaultYear = Math.min(Math.max(currentVehicleYear(), years.minYear), years.maxYear);
     const values = vehicle
       ? { matricula: vehicle.matricula, vin: vehicle.vin, anio: String(vehicle.anio), modeloId: vehicle.modeloId, colorId: vehicle.colorId }
-      : { matricula: "", vin: "", anio: String(new Date().getUTCFullYear()), modeloId: selected?.tipo === "modelos" ? entry?.id ?? "" : "",
+      : { matricula: "", vin: "", anio: String(defaultYear), modeloId: selected?.tipo === "modelos" ? entry?.id ?? "" : "",
         colorId: selected?.tipo === "colores" ? entry?.id ?? "" : "" };
 
     return <Card className="max-w-xl space-y-5">
@@ -86,7 +90,7 @@ export function VehicleEditor({ id, booking = false, requestId }: { id?: string;
         <span className="grid size-10 place-items-center rounded-control bg-surface-soft text-brand-primary"><CarFront className="size-5" aria-hidden /></span>
         <p className="text-sm text-muted">Completa la información técnica del vehículo según su matrícula y VIN.</p>
       </div>
-      <VehicleForm values={values} brands={brands} models={models} colors={colors} requestOption={requestCatalogOption} save={saveVehicle.bind(null, edit, booking)} />
+      <VehicleForm values={values} yearBounds={years} existingYear={vehicle?.anio} brands={brands} models={models} colors={colors} requestOption={requestCatalogOption} save={saveVehicle.bind(null, edit, booking)} />
       <div className="flex flex-wrap items-center gap-3">
         {edit && <ArchiveVehicle archive={archiveVehicle.bind(null, edit)} />}
         <ButtonLink href={booking ? "/ciudadano/citas/nueva" : path}>Volver</ButtonLink>

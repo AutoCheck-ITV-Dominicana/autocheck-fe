@@ -9,8 +9,8 @@ const transport401 = () => new Response(null, { status: 401 });
 const success = () => Response.json({});
 
 describe("contrato HTTP", () => {
-  it("registra las 60 operaciones y mantiene variantes, claves y formatos", () => {
-    expect(Object.keys(operations)).toHaveLength(60);
+  it("registra las 61 operaciones y mantiene variantes, claves y formatos", () => {
+    expect(Object.keys(operations)).toHaveLength(61);
     expect(operations["POST /api/inspecciones/{id}/certificado"].success).toEqual({ 200: "json", 202: "json" });
     expect(operations["POST /api/inspecciones/{id}/certificado"].idempotent).toBe(true);
     expect(operations["POST /api/auth/logout"].success).toEqual({ 204: "empty" });

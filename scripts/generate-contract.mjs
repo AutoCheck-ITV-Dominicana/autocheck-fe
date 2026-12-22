@@ -17,7 +17,7 @@ if (!contingency) throw new Error("Falta la contingencia JSON del contrato.");
 const assistanceFallback = JSON.stringify(JSON.parse(contingency));
 
 const headings = [...source.matchAll(/^#### `\[(\w+)\] (\/api\/[^`]+)` — ([^\n]+)\n([\s\S]*?)(?=^#{2,4} |\s*$\n## |$(?![\s\S]))/gm)];
-if (headings.length !== 60) throw new Error("Se esperaban 60 operaciones de negocio; revisar el inventario.");
+if (headings.length !== 61) throw new Error("Se esperaban 61 operaciones de negocio; revisar el inventario.");
 
 function field(block, name) {
   return block.split("\n").find((line) => line.startsWith("- **" + name + "** "))?.slice(name.length + 7) ?? "";
@@ -75,7 +75,7 @@ function parseOperation([, method, path, name, block]) {
 }
 
 const operations = headings.map(parseOperation);
-if (new Set(operations.map(({ key }) => key)).size !== 60) throw new Error("Operaciones duplicadas.");
+if (new Set(operations.map(({ key }) => key)).size !== operations.length) throw new Error("Operaciones duplicadas.");
 
 function renderOperation(entry) {
   const success = entry.successes.map(({ status, shape, format }) => {

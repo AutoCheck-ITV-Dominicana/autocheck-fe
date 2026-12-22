@@ -7,8 +7,11 @@ type Actions = {
   perfil: { input: undefined; output: SessionProfile };
   login: { input: Operations["POST /api/auth/login"]["input"]["body"]; output: SessionProfile };
   registro: { input: Operations["POST /api/auth/registro"]["input"]["body"]; output: Operations["POST /api/auth/registro"]["success"]["body"] };
+  reenviar: { input: { correo: string }; output: undefined };
   recuperacion: { input: Operations["POST /api/auth/recuperacion"]["input"]["body"]; output: Operations["POST /api/auth/recuperacion"]["success"]["body"] };
-  restablecimiento: { input: Operations["POST /api/auth/restablecimiento"]["input"]["body"]; output: undefined };
+  "cambio-directo": { input: Operations["POST /api/auth/cambio-contrasena"]["input"]["body"]; output: undefined };
+  "cambiar-contrasena": { input: undefined; output: undefined };
+  restablecimiento: { input: { nuevaContrasena: string; flow: string }; output: undefined };
   logout: { input: undefined; output: undefined };
   actividad: { input: undefined; output: undefined };
   realtime: { input: undefined; output: { accessToken: string } };

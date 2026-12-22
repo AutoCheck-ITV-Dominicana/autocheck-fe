@@ -15,10 +15,10 @@ test("rechaza un enlace inválido y canjea una recuperación válida una sola ve
   await page.getByRole("button", { name: "Solicitar recuperación" }).click();
   await expect(page.getByRole("main").getByText(/Si la cuenta existe/).filter({ visible: true })).toBeVisible();
   await page.goto("/restablecimiento?TokenHash=codigo-invalido-de-prueba");
-  const nueva = "Nueva-" + randomUUID();
+  const nueva = "Nueva1-" + randomUUID();
   await page.getByLabel("Nueva contraseña").filter({ visible: true }).fill(nueva);
   await page.getByRole("button", { name: "Restablecer contraseña" }).click();
-  await expect(page.getByRole("alert").filter({ hasText: /recuperación no es válido/ })).toBeVisible();
+  await expect(page.getByRole("alert").filter({ hasText: /enlace es inválido o venció/ })).toBeVisible();
   const login = await request.post(endpoint("/api/auth/login"), { data: { correo, contrasena } });
   expect(login.status()).toBe(200);
   const { accessToken } = await login.json();
@@ -127,4 +127,29 @@ test("comparación visual de los tres paneles conectados", async ({ page }, info
     await page.getByRole("button", { name: "Cerrar sesión" }).click();
     await expect(page).toHaveURL("/login");
   }
+});
+
+test("CU-02 cambia la contraseña con sesión activa y exige la clave actual", async ({ page, request }) => {
+  test.setTimeout(100_000);
+  const correo = "cambio-" + randomUUID() + "@example.test";
+  const contrasena = actors.citizen.contrasena;
+  const signup = await request.post(endpoint("/api/auth/registro"), {
+    data: { correo, contrasena, nombre: "Cambio autenticado", cedula: testCedula() },
+  });
+  expect(signup.status()).toBe(201);
+  await loginPage(page, { correo, contrasena }, true);
+  await expect(page).toHaveURL("/ciudadano");
+  await page.goto("/ciudadano/perfil/seguridad");
+  const current = page.getByLabel("Contraseña actual", { exact: true }).filter({ visible: true });
+  const save = page.getByRole("button", { name: "Guardar contraseña" });
+  const nueva = "Nueva1-" + randomUUID();
+  await current.fill("Incorrecta1!");
+  await page.getByLabel("Nueva contraseña").filter({ visible: true }).fill(nueva);
+  await save.click();
+  await expect(page.getByText("La contraseña actual es incorrecta.")).toBeVisible();
+  await current.fill(contrasena);
+  await save.click();
+  await expect(page).toHaveURL("/login?contrasena=cambiada");
+  await loginPage(page, { correo, contrasena: nueva }, true);
+  await expect(page).toHaveURL("/ciudadano");
 });

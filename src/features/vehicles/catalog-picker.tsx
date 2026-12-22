@@ -45,6 +45,43 @@ export function useCatalogPage(tipo: "marcas" | "modelos", padreId: string, init
   };
 }
 
+export function useModelCatalog(brandId: string, initial: CatalogoItem[], enabled: boolean) {
+  const [revision, setRevision] = useState(0);
+  const [result, setResult] = useState<{ brandId: string; revision: number; items: CatalogoItem[]; error: boolean }>();
+  const fetchRequired = enabled && Boolean(brandId);
+
+  useEffect(() => {
+    if (!fetchRequired) return;
+    const controller = new AbortController();
+    async function fetchModels() {
+      const items = new Map<string, CatalogoItem>();
+      try {
+        for (let page = 1; page <= 500000; page++) {
+          const params = new URLSearchParams({ tipo: "modelos", padreId: brandId, pagina: String(page) });
+          const response = await fetch("/api/vehiculos/catalogo?" + params.toString(), { signal: controller.signal });
+          if (!response.ok) throw new Error();
+          const { items: batch } = options.parse(await response.json());
+          for (const item of batch) if (item.padreId === brandId) items.set(item.id, item);
+          if (batch.length < 20) break;
+        }
+        if (!controller.signal.aborted) setResult({ brandId, revision, items: [...items.values()], error: false });
+      } catch {
+        if (!controller.signal.aborted) setResult({ brandId, revision, items: [], error: true });
+      }
+    }
+    void fetchModels();
+    return () => controller.abort();
+  }, [brandId, fetchRequired, revision]);
+
+  const settled = result?.brandId === brandId && result.revision === revision ? result : undefined;
+  return {
+    items: settled?.items.length ? settled.items : initial,
+    loading: fetchRequired && !settled,
+    error: Boolean(fetchRequired && settled?.error),
+    retry: () => setRevision((value) => value + 1),
+  };
+}
+
 export function CatalogSearch({ label, state }: { label: string; state: ReturnType<typeof useCatalogPage> }) {
   const { items, filter, loading, error } = state;
   return <div className="space-y-2">

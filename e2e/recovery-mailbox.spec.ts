@@ -35,13 +35,16 @@ test("recupera la contraseña a través de un enlace recibido en el buzón de pr
   let link: URL;
   try { link = new URL(await readLink()); }
   catch { throw new Error("El archivo debe contener el enlace completo del correo."); }
-  if (link.origin !== app.origin || link.pathname !== "/restablecimiento"
-    || !(link.searchParams.get("TokenHash") || link.searchParams.get("token"))) {
-    throw new Error("El correo debe enlazar a /restablecimiento del mismo entorno con un TokenHash.");
+  const callback = link.pathname === "/auth/callback"
+    && link.searchParams.get("type") === "recovery" && link.searchParams.has("token_hash");
+  const legacy = link.pathname === "/restablecimiento"
+    && (link.searchParams.has("TokenHash") || link.searchParams.has("token"));
+  if (link.origin !== app.origin || !(callback || legacy)) {
+    throw new Error("El correo debe enlazar al callback de recuperación del mismo entorno con un TokenHash.");
   }
   const password = "Nueva1-" + randomUUID();
   await page.goto(link.href).catch(() => { throw new Error("El enlace recibido no abrió la pantalla de recuperación."); });
-  await page.getByLabel("Nueva contraseña").fill(password);
+  await page.getByLabel("Nueva contraseña").filter({ visible: true }).fill(password);
   await page.getByRole("button", { name: "Restablecer contraseña" }).click();
   await expect(page.getByText("Contraseña restablecida. Inicia sesión de nuevo.").filter({ visible: true })).toBeVisible();
   await page.goto(new URL("/login", app).href);

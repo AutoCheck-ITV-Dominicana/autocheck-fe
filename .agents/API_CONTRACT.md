@@ -19,7 +19,7 @@ type DiaRD = string // YYYY-MM-DD
 type Int = number // entero
 type Version = Int // >0; wire Int64, preservar precisión
 type Email = string // requerido, EmailAddress, max. 254
-type Password = string // 8–256, al menos una letra y un número Unicode
+type Password = string // 8–256, mayúscula, minúscula, dígito ASCII y puntuación o símbolo Unicode
 type Hash256 = string // 64 hex minúsculas
 type Id = { id: UUID }
 type IK = { "Idempotency-Key": string }
@@ -38,7 +38,7 @@ type Session = { accessToken: string; refreshToken: string; expiraUtc: Utc }
 type UsuarioActualizado = { id: UUID; correo: string; nombre: string; celular: string; rol: Rol; permisos: Permiso[]; centroId: UUID | null; activo: boolean; version: Version; archivadoUtc: Utc | null }
 type Usuario = UsuarioActualizado & { cedula: string | null }
 type Acceso = Omit<UsuarioActualizado, "id" | "correo" | "nombre" | "celular"> & { usuarioId: UUID }
-type VehiculoInput = { matricula: string /* 1–20, ^[A-Za-z0-9-]+$ */; vin: string /* 17, ^[A-HJ-NPR-Za-hj-npr-z0-9]+$ */; anio: Int /* 1900–2100 */; modeloId: UUID /* no vacío */; colorId: UUID /* no vacío */; version?: Version | null }
+type VehiculoInput = { matricula: string /* 1–20, ^[A-Za-z0-9-]+$ */; vin: string /* 17, ^[A-HJ-NPR-Za-hj-npr-z0-9]+$ */; anio: Int /* 1900 hasta año dominicano + margen (1 por defecto) */; modeloId: UUID /* no vacío */; colorId: UUID /* no vacío */; version?: Version | null }
 type Vehiculo = Omit<VehiculoInput, "version"> & { id: UUID; version: Version; archivadoUtc: Utc | null; catalogo?: VehiculoCatalogo }
 type VehiculoCatalogo = { marcaId: UUID | null; marca: string | null; modelo: string; color: string; modeloActivo: boolean; colorActivo: boolean }
 type CatalogoTipo = "marcas" | "modelos" | "colores" | "categorias" | "defectos-categorias-v1" | "defectos-subcategorias-v1"
@@ -128,7 +128,7 @@ type Asistencia = { respuesta: string; categoria: CategoriaAsistencia; codigo: C
 - **Auth** `Public [auth]`
 - **Request Body** `{ correo: Email; contrasena: string /* 1–256 */ }`
 - **Response** `200` `Session`
-- **Errores Específicos** 401 CREDENCIALES_INVALIDAS / SESION_EXPIRADA; 403 ACCESO_DENEGADO; 429 CUENTA_BLOQUEADA
+- **Errores Específicos** 401 CREDENCIALES_INVALIDAS / SESION_EXPIRADA; 403 ACCESO_DENEGADO / CORREO_NO_VERIFICADO; 429 CUENTA_BLOQUEADA
 - **Efectos / Reglas Críticas** Normaliza el correo. Registra la sesión de Supabase en AutoCheck. El quinto fallo fija el bloqueo de 15 minutos y todavía responde 401; las solicitudes durante el bloqueo obtienen 429.
 
 #### `[POST] /api/auth/refresh` — RenovarSesion · CU-02 / RS-10
@@ -154,6 +154,14 @@ type Asistencia = { respuesta: string; categoria: CategoriaAsistencia; codigo: C
 - **Response** `204` `sin cuerpo`
 - **Errores Específicos** 401 RECUPERACION_INVALIDA; 409 RECUPERACION_PENDIENTE; 503 SERVICIO_NO_DISPONIBLE
 - **Efectos / Reglas Críticas** Canje de recuperación con Supabase, barrera temporal a login/refresh/sesiones y revocación local en éxito o resultado incierto. La recuperación conserva el bloqueo de login.
+
+#### `[POST] /api/auth/cambio-contrasena` — CambiarContrasena · CU-02 / RS-09 / RS-10 / RS-03
+
+- **Auth** `Bearer [auth; SesionActiva]`
+- **Request Body** `{ contrasenaActual: string; nuevaContrasena: Password }`
+- **Response** `204` `sin cuerpo`
+- **Errores Específicos** 400 SOLICITUD_INVALIDA; 401 CREDENCIALES_INVALIDAS / SESION_INVALIDA / SESION_EXPIRADA; 429 CUENTA_BLOQUEADA; 409 RECUPERACION_PENDIENTE; 503 SERVICIO_NO_DISPONIBLE
+- **Efectos / Reglas Críticas** Desde 33e5df9, verifica la contraseña actual (1–256, sin aplicar la política nueva). La API revalida la sesión dentro de la barrera durable, actualiza la contraseña y revoca las sesiones en éxito o resultado incierto.
 
 #### `[POST] /api/auth/logout` — CerrarSesion · CU-02 / RS-10
 
@@ -660,4 +668,4 @@ El payload de `actualizada` dentro del sobre de Supabase sigue este esquema.
 | PDF y QR | DEC-LIFECYCLE-01 C04 incluye 503 de dependencia aunque la tabla corta de `endpoints.md` para PDF lo omita. C05 y el contrato QR v1.3 usan cuatro campos públicos, con 404/409 para ausencia/integridad. |
 | Asistencia | Usar los tres campos de `Asistencia` incluso para error HTTP de la aplicación. La UI aplica contingencia local ante aborto/red; la distingue de un 503 recibido. |
 
-Inventario de 60 operaciones de negocio, dos rutas de salud y dos montajes condicionales de documentación. Las fichas tipadas alimentan el generador. Cualquier edición de este archivo cambia su huella de procedencia y requiere sincronizar el derivado para que pase `contract:check`.
+Inventario de 61 operaciones de negocio, dos rutas de salud y dos montajes condicionales de documentación. Las fichas tipadas alimentan el generador. Cualquier edición de este archivo cambia su huella de procedencia y requiere sincronizar el derivado para que pase `contract:check`.

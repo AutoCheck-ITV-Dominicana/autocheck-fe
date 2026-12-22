@@ -1,3 +1,4 @@
+import { currentVehicleYear } from "../src/features/vehicles/validation";
 import AxeBuilder from "@axe-core/playwright";
 import { testCedula } from "./fixtures/srs";
 import { expect, test, type Page } from "@playwright/test";
@@ -265,17 +266,18 @@ test("PA-03/04/12a crea vehículo, reserva, confirma el pago y cancela la cita",
     try {
       const visitor = await other.newPage();
       await visitor.goto(new URL("/registro", appointmentUrl).href);
-      const email = "cita-ajena-" + randomUUID() + "@example.test";
+      const email = "autocheck-cita-ajena-" + randomUUID() + "@gmail.com";
+      const password = "Fixture123!";
       await visitor.getByLabel("Nombre").filter({ visible: true }).fill("Otro Ciudadano");
       await visitor.getByLabel("Cédula", { exact: true }).fill(testCedula());
       await visitor.getByRole("button", { name: "Continuar" }).click();
       await visitor.getByLabel("Correo electrónico").filter({ visible: true }).fill(email);
-      await visitor.getByLabel("Contraseña", { exact: true }).filter({ visible: true }).fill("Fixture123");
+      await visitor.getByLabel("Contraseña", { exact: true }).filter({ visible: true }).fill(password);
       await visitor.getByRole("button", { name: "Registrarme" }).click();
       await expect(visitor.getByRole("main").getByText("Cuenta activa. Ya puedes iniciar sesión.").filter({ visible: true })).toBeVisible();
       await visitor.goto(new URL("/login", appointmentUrl).href);
       await visitor.getByLabel("Correo electrónico").filter({ visible: true }).fill(email);
-      await visitor.getByLabel("Contraseña", { exact: true }).filter({ visible: true }).fill("Fixture123");
+      await visitor.getByLabel("Contraseña", { exact: true }).filter({ visible: true }).fill(password);
       await visitor.getByRole("button", { name: "Iniciar sesión" }).click();
       await expect(visitor.getByRole("heading", { name: "Área ciudadana" })).toBeVisible();
       await visitor.goto(appointmentUrl);
@@ -420,8 +422,9 @@ test("edita el perfil, solicita un modelo y crea, actualiza y archiva un vehícu
   await expect(page.getByLabel("Celular").filter({ visible: true })).toHaveValue("8095550101");
   await page.goto("/ciudadano/vehiculos/nuevo");
   await page.getByRole("spinbutton", { name: "Marca", exact: true }).press("ArrowDown");
-  await page.getByRole("textbox", { name: "Buscar modelo" }).fill("Modelo Ausente E2E");
-  await expect(page.getByRole("status").getByText("Sin coincidencias.")).toBeVisible();
+  await expect(page.getByRole("textbox", { name: /Buscar (marca|modelo|color)/ })).toHaveCount(0);
+  await expect(page.getByRole("spinbutton", { name: "Año" })).toHaveAttribute("aria-valuemax", String(currentVehicleYear() + 1));
+  await expect(page.getByRole("spinbutton", { name: "Año" })).toHaveAttribute("aria-valuemin", "1900");
   await page.getByRole("button", { name: "Solicitar incorporación" }).click();
   await page.getByRole("textbox", { name: "Nombre del modelo que solicitas" }).fill("Modelo Ausente E2E");
   await page.getByRole("button", { name: "Enviar solicitud" }).click();

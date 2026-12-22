@@ -98,3 +98,12 @@ El delta de catálogo conserva las tarjetas, tablas, controles y etiquetas del s
 ## Alta administrativa de catálogo · PR #17 (21/12/2026)
 
 Se consultó mediante Stitch MCP el HTML `3251291070081069420` de Alta de centro (`1f01aedae23b49c7833065031ce720da`, proyecto `11913831292782401288`). `/admin/catalogo-vehicular` comparte la jerarquía de encabezado y tarjeta, los controles etiquetados y la acción primaria, con campos propios del contrato de `autocheck-api#28`. La revisión cotejó la estructura del HTML y el código y examinó las capturas de Chromium con el backend integrado (`175c6332f14c6861224fe49a7855330779344d31`) a 390, 768, 1024 y 1440 px. `e2e/product-portal.spec.ts` conserva las capturas, verifica controles de al menos 44 px de alto y ausencia de desbordamiento horizontal, y comprueba las tres altas con la API real y consultas de persistencia.
+
+## Remediación del portal · 21 de diciembre de 2026
+
+| Uso | Pantalla Stitch | HTML consultado | Adaptación |
+| --- | --- | --- | --- |
+| Marco ciudadano y administrativo | `e431bb3b0b464651b56f9e04e7dac8de`, `dd1dba05e503435da645d879513badd2` | `7214092633840263831`, `7421688765282220352` | El lateral de escritorio llega al borde del viewport y el carril conserva su ancho de lectura. |
+| Registro, acceso y confirmación | `654f5d06e389466d8ef3f703fd68efc2`, `2824e329f9d34843bbc4bdbc8d5961db`, `ab424e8a921d4732b7f50dd8a41661e2`, `094ba93dac514dc7b469519b53846ef3` | `2716291170263752888`, `2756779783425218980`, `4143551413628215723`, `14237430520605425295` | Se conserva la tarjeta de acceso y los dos pasos del alta. La confirmación usa el mismo marco y concentra confirmación, error y reenvío. |
+| Perfil y contraseña | `4d595f09692d49898db0ad2a60aab4f2`, `97ce64b0415c4454addb12ca17f49a56`, `f8bdc38c7f454d3ea8f4802df81b09df`, `4d33d65df25544e2bce9700d57db3191` | `2213695939059046795`, `6633425883553055794`, `12592846582603489425`, `946670504841149645` | Se conserva el cambio por enlace autenticado según el contrato de revocación de sesiones. |
+| Datos del vehículo | `6b402c2cf9e441a7ae8f7c76e9c12e86` | `1213177697283472879` | El alta usa las listas de rueda del portal para seleccionar marca, modelo y color. |

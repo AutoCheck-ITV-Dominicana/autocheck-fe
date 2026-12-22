@@ -8,15 +8,34 @@ import { searchHref } from "@/core/search";
 import { RequestFailure } from "@/shared/api/deadline";
 import type { Version } from "@/shared/api/contract.generated";
 import { catalogRequestInput, vehicleForm } from "./validation";
+import { configuredVehicleYears } from "./year-config";
 
 type Edit = { id: string; version: Version };
 
 export async function saveVehicle(edit: Edit | null, booking: boolean, input: unknown): Promise<Feedback> {
-  const data = vehicleForm.safeParse(input);
-  if (!data.success) return rejected(400, null);
-  const body = { ...data.data, anio: Number(data.data.anio) };
+  const years = configuredVehicleYears();
+  const schema = vehicleForm(years);
+  let data = schema.safeParse(input);
+  const invalidYearOnly = !data.success && data.error.issues.every((issue) => issue.path[0] === "anio");
+  if (!data.success && !(edit && invalidYearOnly)) return invalidYearOnly ? {
+    kind: "error",
+    message: "Revisa el año del vehículo.",
+    fields: { anio: "Ingresa un año entre " + years.minYear + " y " + years.maxYear + "." },
+  } : rejected(400, null);
+
   try {
     const { api } = await citizenContext();
+    if (!data.success && edit) {
+      // Older vehicles may retain their saved year when editing other fields.
+      const current = await api.request("GET /api/vehiculos/{id}", { params: { id: edit.id } });
+      if (!current.ok) {
+        if (current.status === 401) redirect("/login?renovar=1");
+        return rejected(current.status, current.error);
+      }
+      data = vehicleForm(years, current.body.anio).safeParse(input);
+    }
+    if (!data.success) return rejected(400, null);
+    const body = { ...data.data, anio: Number(data.data.anio) };
     const result = edit
       ? await api.request("PATCH /api/vehiculos/{id}", { params: { id: edit.id }, body: { ...body, version: edit.version } })
       : await api.request("POST /api/vehiculos", { body });

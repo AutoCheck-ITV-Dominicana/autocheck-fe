@@ -77,10 +77,10 @@ test("landing, alta, recuperación y restablecimiento ejecutan el esqueleto", as
   await expect(page.getByRole("button", { name: "Enviar consulta" })).toHaveCount(0);
   await page.getByRole("link", { name: "Registrarme" }).click();
   await page.getByLabel("Nombre").filter({ visible: true }).fill("Fixture");
-  await page.getByLabel("Cédula", { exact: true }).fill("90000001001");
+  await page.getByLabel("Cédula", { exact: true }).fill("90000001009");
   await page.getByRole("button", { name: "Continuar" }).click();
-  await page.getByLabel("Correo electrónico").filter({ visible: true }).fill("nuevo@example.invalid");
-  await page.getByLabel("Contraseña", { exact: true }).filter({ visible: true }).fill("ñññññññ١");
+  await page.getByLabel("Correo electrónico").filter({ visible: true }).fill("autocheck-fixture@gmail.com");
+  await page.getByLabel("Contraseña", { exact: true }).filter({ visible: true }).fill("Áññññññ1!");
   await page.getByRole("button", { name: "Registrarme" }).click();
   await expect(page.getByText("Confirma tu correo para iniciar sesión.")).toBeVisible();
 
@@ -89,11 +89,137 @@ test("landing, alta, recuperación y restablecimiento ejecutan el esqueleto", as
   await page.getByRole("button", { name: "Solicitar recuperación" }).click();
   await expect(page.getByText("Si la cuenta existe, recibirás instrucciones de recuperación.")).toBeVisible();
 
-  await page.goto("/restablecimiento?token=fixture");
-  await page.getByLabel("Nueva contraseña").filter({ visible: true }).fill("ñññññññ١");
+  const reset = await page.goto("/auth/callback?type=recovery&token_hash=fixture");
+  expect(reset?.status()).toBe(200);
+  await expect(page).toHaveURL("/restablecimiento");
+  await expect(page.locator('input[name="token"]')).toHaveCount(0);
+  await page.getByLabel("Nueva contraseña").filter({ visible: true }).fill("Áññññññ1!");
   await page.getByRole("button", { name: "Restablecer contraseña" }).click();
   await expect(page.getByText("Contraseña restablecida. Inicia sesión de nuevo.")).toBeVisible();
   await expect(page).toHaveURL("/restablecimiento");
+});
+
+test("el portal fija el lateral al borde y conserva el menú compacto a 390 y 768 px", async ({ page }) => {
+  await login(page, "ciudadano");
+  await expect(page).toHaveURL("/ciudadano");
+  for (const width of [390, 768, 1024, 1440, 1920]) {
+    await page.setViewportSize({ width, height: 900 });
+    const header = page.getByRole("banner");
+    const nav = page.getByRole("navigation", { name: "Portal" });
+    const menu = page.getByRole("button", { name: "Menú del portal" });
+    const documentWidth = await page.evaluate(() => document.documentElement.clientWidth);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(documentWidth);
+    if (width < 1024) {
+      await expect(menu).toBeVisible();
+      await menu.click();
+      await expect(nav).toBeVisible();
+      await menu.press("Escape");
+      await expect(menu).toBeFocused();
+      continue;
+    }
+    await expect(menu).toBeHidden();
+    const lateral = (await nav.boundingBox())!;
+    const topbar = (await header.boundingBox())!;
+    const main = (await page.getByRole("main").boundingBox())!;
+    expect(lateral.x).toBe(0);
+    expect(topbar.x).toBe(0);
+    expect(topbar.width).toBeCloseTo(documentWidth, 0);
+    expect(main.width).toBeLessThanOrEqual(1280);
+    if (width <= 1440) {
+      expect(main.x - lateral.width).toBeCloseTo(documentWidth - main.x - main.width, 0);
+    }
+  }
+});
+
+test("distingue correo pendiente de credenciales incorrectas y permite reenviar el enlace", async ({ page }) => {
+  await login(page, "pendiente");
+  await expect(page.getByRole("main").getByRole("alert")).toHaveText("El correo aun no ha sido verificado");
+  await expect(page.getByText("Detalle privado de login")).toHaveCount(0);
+  await expect(page.getByLabel("Correo para confirmación")).toHaveValue("pendiente@example.invalid");
+  await page.getByRole("button", { name: "Reenviar correo de verificación" }).click();
+  await expect(page.getByText("Si tu cuenta está pendiente de confirmación, recibirás un nuevo enlace.")).toBeVisible();
+  await page.getByLabel("Contraseña", { exact: true }).filter({ visible: true }).fill("Incorrecta1!");
+  await page.getByRole("button", { name: "Iniciar sesión" }).click();
+  await expect(page.getByRole("main").getByRole("alert")).toHaveText("Correo o contraseña incorrectos.");
+  await expect(page.getByLabel("Correo para confirmación")).toHaveCount(0);
+});
+
+test("las rutas de correo muestran confirmación, enlace vencido y contingencia sin 404", async ({ page }) => {
+  const verified = await page.goto("/auth/confirmar-correo?type=email&token_hash=fixture-confirmation");
+  expect(verified?.status()).toBe(200);
+  await expect(page).toHaveURL("/verificar-correo?estado=confirmado");
+  await expect(page.getByRole("heading", { name: "Correo verificado" })).toBeVisible();
+  expect(await verified?.text()).not.toContain("fixture-provider-access");
+  await page.getByRole("link", { name: "Iniciar sesión" }).click();
+  await expect(page).toHaveURL("/login");
+
+  const expired = await page.goto("/auth/callback?type=email&token_hash=fixture-expired");
+  expect(expired?.status()).toBe(200);
+  await expect(page.getByRole("main").getByRole("alert")).toHaveText("El enlace es inválido o venció.");
+  await expect(page.getByText("Detalle privado del proveedor")).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Reenviar correo de verificación" })).toBeVisible();
+
+  const offline = await page.goto("/auth/confirmar-correo?type=email&token_hash=service-offline");
+  expect(offline?.status()).toBe(200);
+  await expect(page.getByRole("main").getByRole("alert")).toContainText("No se pudo confirmar tu correo.");
+});
+
+test("protege el inicio de cambio desde el perfil y conserva un enlace de recuperación legado", async ({ page }) => {
+  const attempt = () => page.request.post("/api/session/cambiar-contrasena", {
+    headers: { Origin: app },
+  });
+  expect((await attempt()).status()).toBe(401);
+  await login(page, "ciudadano");
+  await expect(page).toHaveURL("/ciudadano");
+  await page.goto("/ciudadano/perfil/seguridad");
+  await expect(page.getByRole("heading", { name: "Cambiar contraseña" })).toBeVisible();
+  await page.getByText("Cambiar por correo", { exact: true }).click();
+  await page.getByRole("button", { name: "Enviar enlace de cambio" }).click();
+  await expect(page.getByText("Revisa tu correo. Te enviamos un enlace para cambiar tu contraseña.")).toBeVisible();
+
+  const legacy = await page.goto("/restablecimiento?TokenHash=fixture-expired");
+  expect(legacy?.status()).toBe(200);
+  await expect(page).toHaveURL("/restablecimiento");
+  expect(await legacy?.text()).not.toContain("fixture-expired");
+  await page.getByLabel("Nueva contraseña").filter({ visible: true }).fill("Nueva12!");
+  await page.getByRole("button", { name: "Restablecer contraseña" }).click();
+  await expect(page.getByRole("main").getByRole("alert")).toContainText("El enlace es inválido o venció.");
+  await expect(page.getByRole("link", { name: "Solicitar un nuevo enlace" })).toBeVisible();
+  await expect(page.getByText("Detalle privado de recuperación")).toHaveCount(0);
+});
+
+test("el cambio directo exige sesión ciudadana y permite ingresar con la nueva contraseña", async ({ page, request }) => {
+  expect((await request.post(api + "/__fixture/password-change")).status()).toBe(204);
+  const attempt = () => page.request.post("/api/session/cambio-directo", {
+    headers: { Origin: app }, data: { contrasenaActual: "Fixture123", nuevaContrasena: "CambioE2e1!" },
+  });
+  expect((await attempt()).status()).toBe(401);
+  await login(page, "admin");
+  await expect(page).toHaveURL("/admin");
+  expect((await attempt()).status()).toBe(403);
+  await page.context().clearCookies();
+
+  await login(page, "cambio-e2e");
+  await expect(page).toHaveURL("/ciudadano");
+  await page.goto("/ciudadano/perfil/seguridad");
+  const current = page.getByLabel("Contraseña actual", { exact: true }).filter({ visible: true });
+  await current.fill("Erronea123");
+  await page.getByLabel("Nueva contraseña").filter({ visible: true }).fill("CambioE2e1!");
+  await page.getByRole("button", { name: "Guardar contraseña" }).click();
+  await expect(page.getByText("La contraseña actual es incorrecta.")).toBeVisible();
+  await current.fill("Fixture123");
+  await page.getByRole("button", { name: "Guardar contraseña" }).click();
+  await expect(page).toHaveURL("/login?contrasena=cambiada");
+  await expect(page.getByText("Contraseña actualizada. Inicia sesión de nuevo.").filter({ visible: true })).toBeVisible();
+  expect((await page.context().cookies()).some(({ name }) => name === "__Host-autocheck-access")).toBe(false);
+
+  await page.getByLabel("Correo electrónico").filter({ visible: true }).fill("cambio-e2e@example.invalid");
+  await page.getByLabel("Contraseña", { exact: true }).filter({ visible: true }).fill("Fixture123");
+  await page.getByRole("button", { name: "Iniciar sesión" }).click();
+  await expect(page.getByRole("main").getByRole("alert")).toHaveText("Correo o contraseña incorrectos.");
+  await page.getByLabel("Contraseña", { exact: true }).filter({ visible: true }).fill("CambioE2e1!");
+  await page.getByRole("button", { name: "Iniciar sesión" }).click();
+  await expect(page).toHaveURL("/ciudadano");
 });
 
 test("el registro admite teclado, objetivos táctiles y WCAG AA en cuatro anchos", async ({ page }) => {
@@ -108,7 +234,7 @@ test("el registro admite teclado, objetivos táctiles y WCAG AA en cuatro anchos
     await page.setViewportSize({ width, height: 900 });
     await page.goto("/registro");
     await page.getByLabel("Nombre", { exact: true }).fill("Ciudadano de prueba");
-    await page.getByLabel("Cédula", { exact: true }).fill("90000001001");
+    await page.getByLabel("Cédula", { exact: true }).fill("90000001009");
     const cedula = page.getByLabel("Cédula", { exact: true });
     const next = page.getByRole("button", { name: "Continuar" });
     for (const control of [cedula, next]) {
@@ -130,7 +256,7 @@ test("el registro admite teclado, objetivos táctiles y WCAG AA en cuatro anchos
     }
     await back.press("Enter");
     await expect(page.getByRole("heading", { name: "Datos personales" })).toBeFocused();
-    await expect(page.getByLabel("Cédula", { exact: true })).toHaveValue("900-0000100-1");
+    await expect(page.getByLabel("Cédula", { exact: true })).toHaveValue("900-0000100-9");
   }
 });
 

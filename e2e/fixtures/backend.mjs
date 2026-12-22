@@ -10,9 +10,11 @@ const roles = {
   "ciudadano@example.invalid": "Ciudadano",
   "admin@example.invalid": "Administrador",
   "lock-c@example.invalid": "Ciudadano",
+  "cambio-e2e@example.invalid": "Ciudadano",
   ...Object.fromEntries(Object.keys(personas).map((correo) => [correo, "Administrador"])),
 };
 const lockClock = { now: 0, until: 0, count: 0, password: "Fixture123" };
+let changedPassword = "Fixture123";
 const citizenId = randomUUID();
 const certificadoId = "00000000-0000-4000-8000-000000000002";
 
@@ -74,6 +76,10 @@ const server = createServer(async (request, response) => {
     }
     if (route === "GET /health") return json(response, 200, { status: "Healthy" });
     if (route === "GET /health/ready") return json(response, 200, { status: "Ready" });
+    if (route === "POST /__fixture/password-change") {
+      changedPassword = "Fixture123";
+      return empty(response, 204);
+    }
     if (route === "POST /__fixture/lock-clock") {
       const { advanceMs, reset } = await readJson(request);
       if (reset) Object.assign(lockClock, { now: 0, until: 0, count: 0, password: "Fixture123" });
@@ -87,6 +93,24 @@ const server = createServer(async (request, response) => {
       if (expireJwt) session.expiredToken = true;
       if (typeof profileUnavailable === "boolean") actor.profileUnavailable = profileUnavailable;
       return json(response, 200, { refreshes: actor.refreshes, activity: actor.activity, revoked: actor.revoked });
+    }
+    if (route === "POST /auth/v1/verify") {
+      const proof = await readJson(request);
+      if (proof.token_hash === "service-offline") return json(response, 503, { error_code: "unexpected_failure" });
+      if (proof.token_hash !== "fixture-confirmation" || proof.type !== "email") {
+        return json(response, 403, { code: 403, error_code: "otp_expired", msg: "Detalle privado del proveedor" });
+      }
+      return json(response, 200, {
+        user: { id: citizenId, email: "pendiente@example.invalid", email_confirmed_at: new Date().toISOString() },
+        access_token: "fixture-provider-access", refresh_token: "fixture-provider-refresh", expires_in: 300,
+      });
+    }
+    if (route === "POST /auth/v1/resend") {
+      const { type, email } = await readJson(request);
+      if (type !== "signup" || !email || !url.searchParams.get("redirect_to")?.endsWith("/auth/confirmar-correo")) {
+        return json(response, 422, { error_code: "validation_failed" });
+      }
+      return json(response, 200, {});
     }
     if (route === "POST /api/auth/registro") {
       const { cedula } = await readJson(request);
@@ -103,10 +127,14 @@ const server = createServer(async (request, response) => {
     if (route === "POST /api/auth/restablecimiento") {
       const reset = await readJson(request);
       if (reset.token === "lock-fixture") lockClock.password = reset.nuevaContrasena;
+      else if (reset.token !== "fixture") return problem(response, 401, "RECUPERACION_INVALIDA", null, "Detalle privado de recuperación");
       return empty(response, 204);
     }
     if (route === "POST /api/auth/login") {
       const { correo, contrasena } = await readJson(request);
+      if (correo === "pendiente@example.invalid" && contrasena === "Fixture123") {
+        return problem(response, 401, "CORREO_NO_VERIFICADO", null, "Detalle privado de login");
+      }
       const managed = managedUsers.find((user) => user.correo === correo);
       if (correo === "lock-c@example.invalid") {
         if (lockClock.now < lockClock.until) {
@@ -118,7 +146,7 @@ const server = createServer(async (request, response) => {
           return problem(response, 401, "CREDENCIALES_INVALIDAS");
         }
         lockClock.count = 0;
-      } else if (contrasena !== "Fixture123" || (!managed && !Object.hasOwn(roles, correo))) {
+      } else if (contrasena !== (correo === "cambio-e2e@example.invalid" ? changedPassword : "Fixture123") || (!managed && !Object.hasOwn(roles, correo))) {
         return problem(response, 401, "CREDENCIALES_INVALIDAS");
       }
       const rol = roles[correo];
@@ -169,6 +197,16 @@ const server = createServer(async (request, response) => {
       return empty(response, 204);
     }
     if (unusable) return problem(response, 401, "SESION_EXPIRADA");
+    if (route === "POST /api/auth/cambio-contrasena") {
+      if (actor.user.correo !== "cambio-e2e@example.invalid") return problem(response, 403, "ACCESO_DENEGADO");
+      const { contrasenaActual, nuevaContrasena } = await readJson(request);
+      if (contrasenaActual !== changedPassword) return problem(response, 401, "CREDENCIALES_INVALIDAS");
+      changedPassword = nuevaContrasena;
+      for (const session of sessions.values()) {
+        if (session.actor.user.correo === actor.user.correo) session.actor.revoked = true;
+      }
+      return empty(response, 204);
+    }
     if (route === "GET /api/usuarios/me") return actor.profileUnavailable
       ? problem(response, 503, "SERVICIO_NO_DISPONIBLE") : json(response, 200, { cedula: null, ...actor.user });
     if (route === "POST /api/auth/actividad") {

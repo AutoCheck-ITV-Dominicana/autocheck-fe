@@ -3,7 +3,7 @@ import userEvent from "@testing-library/user-event";
 import type { ReactNode } from "react";
 import { expect, it, vi } from "vitest";
 import { ArchiveVehicle, VehicleForm } from "./form";
-import { catalogRequestInput, vehicleForm } from "./validation";
+import { catalogRequestInput, currentVehicleYear, vehicleForm, vehicleYearBounds } from "./validation";
 import { unconfirmedChange } from "@/features/citizen/forms";
 
 vi.mock("@/components/ui/dialog", () => ({
@@ -30,9 +30,16 @@ it("limpia el modelo cuando cambia la marca", async () => {
 });
 
 it("valida los límites del año y el conjunto de caracteres del VIN", () => {
-  expect(vehicleForm.safeParse(values).success).toBe(true);
-  expect(vehicleForm.safeParse({ ...values, anio: "2101" }).success).toBe(false);
-  expect(vehicleForm.safeParse({ ...values, vin: "I2345678912345678" }).success).toBe(false);
+  expect(currentVehicleYear(new Date("2027-01-01T02:00:00Z"))).toBe(2026);
+  expect(currentVehicleYear(new Date("2027-01-01T04:00:00Z"))).toBe(2027);
+  const defaults = vehicleYearBounds(undefined, undefined, 2026);
+  expect(defaults).toEqual({ minYear: 1900, maxYear: 2027 });
+  const schema = vehicleForm(vehicleYearBounds("1950", "2", 2026));
+  expect(schema.safeParse(values).success).toBe(true);
+  expect(schema.safeParse({ ...values, anio: "1949" }).success).toBe(false);
+  expect(schema.safeParse({ ...values, anio: "2028" }).success).toBe(true);
+  expect(schema.safeParse({ ...values, anio: "2029" }).success).toBe(false);
+  expect(schema.safeParse({ ...values, vin: "I2345678912345678" }).success).toBe(false);
 });
 
 it("permite seleccionar el año usando la ruedita sin escribirlo a mano", async () => {
@@ -75,13 +82,14 @@ it("muestra el fallo de archivo y permite confirmar de nuevo", async () => {
 });
 
 
-it("permite avanzar el catálogo de marcas cuando se conserva una marca adicional", () => {
+it("conserva todas las marcas en la rueda sin cuadro de búsqueda", () => {
   const brands = Array.from({ length: 21 }, (_, index) => ({
     id: String(index), nombre: "Marca " + index, padreId: null,
   }));
   render(<VehicleForm values={{ ...values, modeloId: "" }} brands={brands} models={[]}
     colors={[]} save={vi.fn()} requestOption={vi.fn()} />);
-  expect(screen.getByRole("button", { name: "Más opciones" })).toBeEnabled();
+  expect(screen.getByRole("spinbutton", { name: "Marca" })).toHaveAttribute("aria-valuemax", "21");
+  expect(screen.queryByRole("textbox", { name: /Buscar/ })).not.toBeInTheDocument();
 });
 
 it("valida las variantes mutuamente excluyentes de solicitud de catálogo", () => {
@@ -95,10 +103,10 @@ it("valida las variantes mutuamente excluyentes de solicitud de catálogo", () =
   expect(catalogRequestInput.safeParse({ tipo: "colores", nombre: "<script>" }).success).toBe(false);
 });
 
-it("conserva el modelo al seleccionar de nuevo su marca y muestra años hasta 2100", async () => {
+it("conserva el modelo y el año legado al editar", async () => {
   const user = userEvent.setup();
   const save = vi.fn().mockResolvedValue({ kind: "ok", message: "Guardado." });
-  render(<VehicleForm values={{ ...values, anio: "2030" }} brands={[{ id: brand, nombre: "Uno", padreId: null }]}
+  render(<VehicleForm values={{ ...values, anio: "2030" }} existingYear={2030} yearBounds={{ minYear: 1900, maxYear: 2027 }} brands={[{ id: brand, nombre: "Uno", padreId: null }]}
     models={[{ id: model, nombre: "Modelo uno", padreId: brand }]} colors={[{ id: color, nombre: "Azul", padreId: null }]} save={save} />);
   expect(screen.getByRole("spinbutton", { name: "Año" })).toHaveAttribute("aria-valuetext", "2030");
   screen.getByRole("spinbutton", { name: "Marca" }).focus();

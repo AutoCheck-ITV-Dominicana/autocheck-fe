@@ -3,6 +3,7 @@ x-api: &api
   network_mode: service:postgres
   environment:
     ASPNETCORE_ENVIRONMENT: Testing
+    EmailValidation__DnsServer: 127.0.0.1:1053
     Testing__JwtKey: autocheck-e2e-fixture-signing-key-only-32bytes
     ConnectionStrings__Postgres: Host=127.0.0.1;Database=autocheck;Username=postgres;Password=e2e-only
     Supabase__Url: https://providers
@@ -143,12 +144,21 @@ services:
       migrate:
         condition: service_completed_successfully
 
+  dns:
+    image: coredns/coredns:1.12.1
+    network_mode: service:postgres
+    command: ["-conf", "/Corefile"]
+    volumes:
+      - ./e2e/fixtures/Corefile:/Corefile:ro
+
   api:
     <<: *api
     build:
       context: ${AUTOCHECK_API_CHECKOUT:-./.ci/autocheck-api}
       dockerfile: AutoCheck.Api/Dockerfile
     depends_on:
+      dns:
+        condition: service_started
       seed:
         condition: service_completed_successfully
       providers:
@@ -166,6 +176,7 @@ services:
         NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: ${AUTOCHECK_E2E_REALTIME_PUBLISHABLE_KEY:-eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJyb2xlIjoiYW5vbiIsImlzcyI6InN1cGFiYXNlLWRlbW8iLCJleHAiOjQxMDI0NDQ4MDB9.R5kz4ddMwmcO0yKl57EKJ2Nu6x7CiIWTbqMBiBu41lk}
     environment:
       AUTOCHECK_E2E_FULLSTACK: "1"
+      AUTOCHECK_AUTH_DIRECT_PASSWORD_CHANGE: "1"
       AUTOCHECK_API_URL: http://postgres:8080
       AUTOCHECK_APP_ORIGIN: https://127.0.0.1:${AUTOCHECK_E2E_FRONTEND_PORT:-3400}
       DATABASE_URL: postgres://postgres:e2e-only@postgres:5432/autocheck

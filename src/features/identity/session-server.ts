@@ -8,6 +8,10 @@ import { autoCheckApi } from "@/shared/api/server";
 import { deduplicateRotation } from "./rotation";
 import { viewProfile } from "./profile";
 
+export function directPasswordChangeEnabled() {
+  return process.env.AUTOCHECK_AUTH_DIRECT_PASSWORD_CHANGE === "1";
+}
+
 const secureCookies = process.env.NODE_ENV === "production";
 const cookieNames = secureCookies
   ? { access: "__Host-autocheck-access", refresh: "__Host-autocheck-refresh" }

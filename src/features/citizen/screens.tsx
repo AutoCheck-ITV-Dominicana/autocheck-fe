@@ -306,7 +306,6 @@ export async function ProfileScreen({ edit = false, saved = false }: { edit?: bo
                 <span className="font-semibold text-primary">60 min</span>
               </li>
             </ul>
-            <ActionLink secondary href="/recuperacion" className="w-full">Restablecer contraseña por correo</ActionLink>
           </Card>
         </div>
       </div>

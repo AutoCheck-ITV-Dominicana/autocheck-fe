@@ -25,13 +25,16 @@ export function SkipToContent() {
 export function AppShell({ sidebar, topbar, children, academicNotice = true }: {
   sidebar?: ReactNode; topbar?: ReactNode; children: ReactNode; academicNotice?: boolean;
 }) {
-  return <div className="mx-auto w-full max-w-7xl space-y-4 px-4 py-4 sm:px-6 sm:py-6 xl:px-8">
+  return <div className={cn(
+    "w-full space-y-4 px-4 py-4 sm:px-6 sm:py-6",
+    sidebar ? "lg:min-h-screen lg:px-0" : "mx-auto max-w-7xl xl:px-8",
+  )}>
     <SkipToContent />
     {topbar}
     {academicNotice && <AcademicDisclaimerBanner />}
-    <div className={cn("grid gap-6", sidebar && "lg:grid-cols-[17.5rem_minmax(0,1fr)]")}>
+    <div className={cn("grid gap-6", sidebar && "lg:grid-cols-[17.5rem_minmax(0,1fr)] lg:pe-6")}>
       {sidebar}
-      <main id="contenido" tabIndex={-1} className="min-w-0 space-y-5 wrap-break-word [&>*]:mx-auto">{children}</main>
+      <main id="contenido" tabIndex={-1} className={cn("min-w-0 space-y-5 wrap-break-word [&>*]:mx-auto", sidebar && "w-full max-w-7xl justify-self-center")}>{children}</main>
     </div>
   </div>;
 }
