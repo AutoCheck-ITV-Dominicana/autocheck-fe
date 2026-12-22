@@ -322,7 +322,6 @@ const newPasswordField = {
 } as const;
 
 export function ChangePasswordForm() {
-  const { clear } = useSession();
 
   return <IdentityForm<z.infer<typeof changePasswordSchema>> resolver={zodResolver(changePasswordSchema)}
     messages={{ ...authMessages, CREDENCIALES_INVALIDAS: "La contraseña actual es incorrecta." }}
@@ -334,7 +333,7 @@ export function ChangePasswordForm() {
     label="Guardar contraseña"
     submit={async (body) => {
       await sessionAction("cambio-directo", body);
-      clear();
+      // El BFF ya eliminó las cookies. Marcar la sesión anónima aquí dispara otra navegación a /login.
       window.location.replace("/login?contrasena=cambiada");
     }} />;
 }
